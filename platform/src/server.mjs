@@ -108,6 +108,17 @@ const handler = async (req, res) => {
       });
     }
 
+    // Every /api/v1 read sits behind the same bearer check as the
+    // writes. Auth previously wrapped only POST routes, so with a
+    // token configured the attestation statements, security status
+    // and federation snapshot were still served unauthenticated.
+    // /health stays public (liveness only, no data). requireAuth is
+    // a no-op when no token is configured — the same posture POST
+    // has always had.
+    if (req.method === 'GET' && url.pathname.startsWith('/api/v1/')) {
+      requireAuth(req, config.apiToken);
+    }
+
     if (req.method === 'GET' && url.pathname === '/api/v1/audio/state') {
       return sendJson(res, 200, resonant.getState());
     }
