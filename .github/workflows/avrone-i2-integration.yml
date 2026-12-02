@@ -39,7 +39,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: doitupsolutions810-crow/crow-os
-          ref: 3ba4e6d69b611fb89a5ec50e6fda36d92cb184a8
+          ref: fd0b0f0d741e2e0098a65fc42766381522769311
           path: crow-os
 
       - name: Checkout AVRONE Daemon signed receiver branch
