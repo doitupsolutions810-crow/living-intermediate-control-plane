@@ -8,14 +8,14 @@ package main
 
 # ── Severity gates ───────────────────────────────────────────────────
 
-deny[msg] if {
+deny contains msg if {
 	some result in input.Results
 	some vuln in result.Vulnerabilities
 	vuln.Severity == "CRITICAL"
 	msg := sprintf("CRITICAL vulnerability not allowed: %s in %s", [vuln.VulnerabilityID, vuln.PkgName])
 }
 
-deny[msg] if {
+deny contains msg if {
 	some result in input.Results
 	some vuln in result.Vulnerabilities
 	vuln.Severity == "HIGH"
@@ -29,7 +29,7 @@ denied_packages := {
 	"openssl-1.0",  # example legacy marker — replace with real denials as required
 }
 
-deny[msg] if {
+deny contains msg if {
 	some result in input.Results
 	some vuln in result.Vulnerabilities
 	some pkg in denied_packages
@@ -40,14 +40,14 @@ deny[msg] if {
 # ── Secrets scanner findings ─────────────────────────────────────────
 # Trivy secret results use Category / RuleID / Severity fields.
 
-deny[msg] if {
+deny contains msg if {
 	some result in input.Results
 	some secret in result.Secrets
 	secret.Severity == "CRITICAL"
 	msg := sprintf("CRITICAL secret finding: %s (%s)", [secret.RuleID, secret.Title])
 }
 
-deny[msg] if {
+deny contains msg if {
 	some result in input.Results
 	some secret in result.Secrets
 	secret.Severity == "HIGH"
@@ -56,14 +56,14 @@ deny[msg] if {
 
 # ── Misconfiguration (HIGH/CRITICAL only) ────────────────────────────
 
-deny[msg] if {
+deny contains msg if {
 	some result in input.Results
 	some mc in result.Misconfigurations
 	mc.Severity == "CRITICAL"
 	msg := sprintf("CRITICAL misconfiguration: %s — %s", [mc.ID, mc.Title])
 }
 
-deny[msg] if {
+deny contains msg if {
 	some result in input.Results
 	some mc in result.Misconfigurations
 	mc.Severity == "HIGH"
@@ -72,7 +72,7 @@ deny[msg] if {
 
 # ── Report integrity ─────────────────────────────────────────────────
 
-deny[msg] if {
+deny contains msg if {
 	not input.Results
 	msg := "Trivy report missing Results array — treat as policy failure"
 }
