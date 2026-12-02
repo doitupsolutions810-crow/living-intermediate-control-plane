@@ -9,11 +9,7 @@ package snyk
 
 
 # Normalize vulnerability list across Snyk report variants
-vulns[v] if {
-	some v in input.vulnerabilities
-}
-
-vulns[v] if {
+vulns contains v if {
 	some v in input.vulnerabilities
 }
 
@@ -37,13 +33,13 @@ id_of(v) := v.id if {
 
 # ── Severity gates ───────────────────────────────────────────────────
 
-deny[msg] if {
+deny contains msg if {
 	some v in input.vulnerabilities
 	severity_of(v) == "critical"
 	msg := sprintf("Snyk CRITICAL not allowed: %s in %s", [id_of(v), pkg_of(v)])
 }
 
-deny[msg] if {
+deny contains msg if {
 	some v in input.vulnerabilities
 	severity_of(v) == "high"
 	msg := sprintf("Snyk HIGH not allowed: %s in %s", [id_of(v), pkg_of(v)])
@@ -51,7 +47,7 @@ deny[msg] if {
 
 # ── Explicit fail when Snyk marks report not ok and vulns present ─────
 
-deny[msg] if {
+deny contains msg if {
 	input.ok == false
 	count(input.vulnerabilities) > 0
 	some v in input.vulnerabilities
@@ -65,7 +61,7 @@ denied_packages := {
 	"openssl-1.0",
 }
 
-deny[msg] if {
+deny contains msg if {
 	some v in input.vulnerabilities
 	some pkg in denied_packages
 	contains(lower(pkg_of(v)), lower(pkg))
