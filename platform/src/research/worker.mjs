@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { validateResearchTask } from '../contracts/avrone-i2.mjs';
+import { createGrokBotResearchProvider } from './grok-bot-provider.mjs';
 
 const MAX_EXCERPT_CHARS = 16000;
 const MAX_RESULTS = 10;
@@ -116,8 +117,14 @@ export function createFixtureResearchProvider() {
 }
 
 export function createResearchProviderFromEnv(env = process.env) {
-  const selected = (env.AVRONE_RESEARCH_PROVIDER || (env.TAVILY_API_KEY ? 'tavily' : 'disabled')).toLowerCase();
+  const selected = (env.AVRONE_RESEARCH_PROVIDER || (env.TAVILY_API_KEY ? 'tavily' : (env.AVRONE_GROK_BOT_URL && env.AVRONE_GROK_BOT_TOKEN ? 'grok-bot' : 'disabled'))).toLowerCase();
   if (selected === 'fixture') return createFixtureResearchProvider();
+  if (selected === 'grok-bot') return createGrokBotResearchProvider({
+    baseUrl: env.AVRONE_GROK_BOT_URL,
+    token: env.AVRONE_GROK_BOT_TOKEN,
+    apiToken: env.AVRONE_GROK_BOT_API_TOKEN,
+    allowHttp: env.AVRONE_GROK_BOT_ALLOW_HTTP === 'true'
+  });
   if (selected === 'tavily') return createTavilyProvider({ apiKey: env.TAVILY_API_KEY });
   return {
     name: 'disabled',
@@ -277,6 +284,14 @@ export function createResearchWorker({ provider, evidenceStore, ledgerBridge, po
           query: task.objective,
           maxResults: Math.min(MAX_RESULTS, task.budget.max_steps),
           allowedDomains: task.scope.allowed_domains,
+          task: {
+            task_id: task.task_id,
+            objective: task.objective,
+            budget: {
+              max_steps: task.budget.max_steps,
+              max_duration_seconds: task.budget.max_duration_seconds
+            }
+          },
           signal: controller.signal
         });
       } catch (error) {
