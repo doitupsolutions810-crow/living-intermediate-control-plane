@@ -118,6 +118,7 @@ export function createPriceIntelligence({ evidenceStore, priceStore, ledgerBridg
       const observation = {
         observation_id: randomUUID(),
         task_id: input.task_id,
+        data_classification: 'public',
         item_identity: itemIdentity,
         merchant,
         currency: input.currency,
