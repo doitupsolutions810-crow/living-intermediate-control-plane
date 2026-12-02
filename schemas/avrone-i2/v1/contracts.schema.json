@@ -244,6 +244,13 @@
             "insufficient_evidence",
             "not_testable"
           ]
+        },
+        "evidence": {
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "$ref": "#/$defs/ClaimEvidenceLink"
+          }
         }
       }
     },
@@ -300,13 +307,15 @@
       "additionalProperties": false,
       "required": [
         "observation_id",
+        "task_id",
         "item_identity",
         "merchant",
         "currency",
         "amount",
         "availability",
         "observed_at",
-        "source_id"
+        "source_id",
+        "data_classification"
       ],
       "properties": {
         "observation_id": {
@@ -360,6 +369,14 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 128
+        },
+        "task_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "data_classification": {
+          "const": "public"
         }
       }
     },
@@ -573,6 +590,97 @@
         "payload": {
           "type": "object",
           "maxProperties": 256
+        }
+      }
+    },
+    "ClaimEvidenceLink": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "evidence_id",
+        "relationship",
+        "quote"
+      ],
+      "properties": {
+        "evidence_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "relationship": {
+          "enum": [
+            "supports",
+            "refutes",
+            "qualifies"
+          ]
+        },
+        "quote": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 4000
+        }
+      }
+    },
+    "EvidenceRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "evidence_id",
+        "task_id",
+        "data_classification",
+        "source",
+        "title",
+        "excerpt",
+        "provider",
+        "verification_status"
+      ],
+      "properties": {
+        "schema": {
+          "const": "avrone-i2.evidence-record/v1"
+        },
+        "evidence_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "task_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "data_classification": {
+          "enum": [
+            "public",
+            "internal"
+          ]
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "excerpt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000
+        },
+        "provider": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "provider_score": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "verification_status": {
+          "const": "unverified"
         }
       }
     }
