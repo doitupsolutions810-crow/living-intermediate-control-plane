@@ -138,6 +138,7 @@ export function createEvidenceStore({ directory }) {
   let sequence = 0;
   let previousHash = null;
   let initialized = false;
+  const records = [];
   let queue = Promise.resolve();
 
   async function initialize() {
@@ -156,6 +157,7 @@ export function createEvidenceStore({ directory }) {
       }
       sequence += 1;
       previousHash = entry.entry_hash;
+      records.push(entry.record);
     }
     initialized = true;
   }
@@ -173,10 +175,15 @@ export function createEvidenceStore({ directory }) {
         finally { await handle.close(); }
         sequence += 1;
         previousHash = entryHash;
+        records.push(record);
         return { sequence: entry.sequence, entry_hash: entryHash };
       });
       queue = operation.catch(() => {});
       return operation;
+    },
+    async readAll() {
+      await initialize();
+      return records.map((record) => JSON.parse(JSON.stringify(record)));
     },
     async verify() {
       await initialize();
