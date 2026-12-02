@@ -35,9 +35,27 @@ jobs:
           node-version: "22"
           cache: npm
           cache-dependency-path: avrone-chat/package-lock.json
+      - name: Verify patched dependency lock entries
+        working-directory: avrone-chat
+        run: |
+          node - <<'NODE'
+          const lock = require('./package-lock.json');
+          const expected = {
+            'node_modules/next': '15.5.29',
+            'node_modules/postcss': '8.5.32',
+            'node_modules/source-map-js': '1.2.2'
+          };
+          for (const [name, version] of Object.entries(expected)) {
+            const actual = lock.packages[name]?.version;
+            if (actual !== version) throw new Error(`${name}: expected ${version}, got ${actual}`);
+          }
+          NODE
       - name: Verify manifest and lockfile agree
         working-directory: avrone-chat
         run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify installed patched dependencies
+        working-directory: avrone-chat
+        run: npm ls next postcss source-map-js
       - name: Run application tests
         working-directory: avrone-chat
         run: npm test
