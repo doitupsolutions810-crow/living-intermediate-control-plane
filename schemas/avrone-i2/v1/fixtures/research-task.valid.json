@@ -1,0 +1,11 @@
+{
+  "schema": "avrone-i2.research-task/v1",
+  "task_id": "fixture-valid-001",
+  "objective": "Compare authoritative cloud service prices and verify their publication dates",
+  "actor": { "id": "operator", "kind": "user" },
+  "scope": { "data_classification": "public", "allowed_domains": ["api.exa.ai", "api.tavily.com"] },
+  "policy_profile": "sandbox",
+  "budget": { "max_steps": 30, "max_duration_seconds": 600, "max_cost_usd": 1.5 },
+  "deadline_at": "2026-12-03T12:00:00Z",
+  "requested_capabilities": ["research.search", "research.fetch", "evidence.write", "verification.run"]
+}
