@@ -7,8 +7,6 @@
 
 package snyk
 
-import future.keywords.if
-import future.keywords.in
 
 # Normalize vulnerability list across Snyk report variants
 vulns[v] if {
