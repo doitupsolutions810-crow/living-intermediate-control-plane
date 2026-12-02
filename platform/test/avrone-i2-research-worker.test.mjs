@@ -11,6 +11,17 @@ import {
   ResearchWorkerError
 } from '../src/research/worker.mjs';
 
+const allowResearchPolicy = {
+  async authorize({ agent, capabilities, environment }) {
+    return {
+      schema: 'avrone-i2.policy-batch-decision/v1',
+      allowed: agent === 'researcher' && environment === 'sandbox' &&
+        capabilities.every((capability) => ['research.search', 'evidence.write'].includes(capability)),
+      decisions: []
+    };
+  }
+};
+
 const task = () => ({
   schema: 'avrone-i2.research-task/v1',
   task_id: 'research-task-001',
@@ -31,7 +42,8 @@ test('fixture research worker stores provenance and writes Crow OS task/source/r
   const worker = createResearchWorker({
     provider: createFixtureResearchProvider(),
     evidenceStore: store,
-    ledgerBridge: bridge
+    ledgerBridge: bridge,
+    policyBridge: allowResearchPolicy
   });
   try {
     const report = await worker.run(task());
@@ -66,7 +78,8 @@ test('worker rejects a result outside the declared domain allowlist', async () =
       }
     },
     evidenceStore: store,
-    ledgerBridge: { async appendEvent() {} }
+    ledgerBridge: { async appendEvent() {} },
+    policyBridge: allowResearchPolicy
   });
   try {
     const report = await worker.run(task());
@@ -90,7 +103,8 @@ test('worker blocks sending internal data to a public-only provider', async () =
       async search() { throw new Error('must not be called for internal data'); }
     },
     evidenceStore: store,
-    ledgerBridge: { async appendEvent() {} }
+    ledgerBridge: { async appendEvent() {} },
+    policyBridge: allowResearchPolicy
   });
   try {
     await assert.rejects(
