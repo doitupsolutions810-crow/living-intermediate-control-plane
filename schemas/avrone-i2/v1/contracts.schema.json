@@ -326,7 +326,8 @@
         "item_identity": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 512
+          "maxLength": 512,
+          "pattern": "^(gtin|upc|ean|mpn|sku|model|service):.{1,480}$"
         },
         "merchant": {
           "type": "string",
@@ -681,6 +682,35 @@
         },
         "verification_status": {
           "const": "unverified"
+        }
+      }
+    },
+    "ClaimAdjudicationInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "claim_id",
+        "proposition",
+        "evidence"
+      ],
+      "properties": {
+        "claim_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "proposition": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 4000
+        },
+        "evidence": {
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "$ref": "#/$defs/ClaimEvidenceLink"
+          }
         }
       }
     }
