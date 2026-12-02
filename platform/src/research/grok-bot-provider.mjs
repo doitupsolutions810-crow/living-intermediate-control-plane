@@ -3,6 +3,38 @@ const MAX_RESPONSE_CHARS = 140_000;
 const MAX_RESULTS = 10;
 const MAX_EXCERPT_CHARS = 10_000;
 
+async function readCappedResponse(response, maximumBytes) {
+  const declared = Number(response.headers?.get?.("content-length"));
+  if (Number.isFinite(declared) && declared > maximumBytes) {
+    await response.body?.cancel?.().catch?.(() => {});
+    throw new Error("Grok-Bot response exceeded the configured output limit");
+  }
+  if (response.body?.getReader) {
+    const reader = response.body.getReader();
+    const chunks = [];
+    let size = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > maximumBytes) {
+        await reader.cancel().catch(() => {});
+        throw new Error("Grok-Bot response exceeded the configured output limit");
+      }
+      chunks.push(value);
+    }
+    const bytes = new Uint8Array(size);
+    let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+    return new TextDecoder().decode(bytes);
+  }
+  const raw = await response.text();
+  if (new TextEncoder().encode(raw).byteLength > maximumBytes) {
+    throw new Error("Grok-Bot response exceeded the configured output limit");
+  }
+  return raw;
+}
+
 function endpoint(baseUrl, allowHttp) {
   if (!baseUrl) return null;
   let base;
@@ -67,12 +99,15 @@ export function createGrokBotResearchProvider({
           : response.status === 499 ? "GROK_BOT_CANCELED" : "GROK_BOT_DISPATCH_FAILED";
         throw Object.assign(new Error("Grok-Bot dispatch returned HTTP " + response.status), { code, statusCode: response.status });
       }
-      const raw = await response.text();
-      if (raw.length > MAX_RESPONSE_CHARS) throw new Error("Grok-Bot response exceeded the configured output limit");
+      const raw = await readCappedResponse(response, MAX_RESPONSE_CHARS);
       let payload;
       try { payload = JSON.parse(raw); } catch { throw new Error("Grok-Bot returned invalid JSON"); }
-      if (!payload || payload.schema !== RESPONSE_SCHEMA || payload.task_id !== task.task_id ||
-          payload.status !== "completed" || !Array.isArray(payload.results)) {
+      const responseKeys = new Set(["schema", "task_id", "status", "agent_id", "started_at", "completed_at", "results"]);
+      if (!payload || Object.keys(payload).some(key => !responseKeys.has(key)) ||
+          payload.schema !== RESPONSE_SCHEMA || payload.task_id !== task.task_id ||
+          payload.status !== "completed" || payload.agent_id !== "grok-researcher" ||
+          !Number.isFinite(Date.parse(payload.started_at)) || !Number.isFinite(Date.parse(payload.completed_at)) ||
+          !Array.isArray(payload.results) || payload.results.length > MAX_RESULTS) {
         throw new Error("Grok-Bot response did not match the AVRONE-I2 dispatch contract");
       }
       return payload.results.slice(0, MAX_RESULTS).filter(item =>
