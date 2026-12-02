@@ -185,7 +185,7 @@ const handler = async (req, res) => {
         provider_ready: researchProvider.name !== 'disabled',
         crow_ledger_configured: crowLedgerBridge.configured,
         control12_policy_configured: control12PolicyBridge.configured,
-        claim_verifier: 'evidence-link-adjudicator-v1',
+        claim_evidence_adjudicator: 'evidence-link-adjudicator-v1',
         price_intelligence: 'source-bound-observations-v1',
         price_history_store: 'append-only-jsonl-sha256-chain',
         evidence_store: 'append-only-jsonl-sha256-chain',
@@ -276,7 +276,7 @@ const handler = async (req, res) => {
       const report = await researchWorker.run(body.task);
       return sendJson(res, 200, report);
     }
-    if (req.method === 'POST' && url.pathname === '/api/v1/research/verify') {
+    if (req.method === 'POST' && url.pathname === '/api/v1/research/adjudicate') {
       const body = await readJson(req, config.maxBodyBytes);
       if (!body || typeof body !== 'object' || Array.isArray(body)) {
         return sendJson(res, 400, { error: 'request body must be an object containing task_id and claims' });
