@@ -8,6 +8,7 @@ on:
       - "platform/src/contracts/**"
       - "platform/test/avrone-i2-*.test.mjs"
       - "schemas/avrone-i2/**"
+      - "policy/**/*.rego"
       - ".github/workflows/avrone-i2-m2-m4-validation.yml"
   pull_request:
     branches: [main]
