@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 const IDENTITY_SCHEMES = new Set(['gtin', 'upc', 'ean', 'mpn', 'sku', 'model', 'service']);
 
@@ -103,6 +103,12 @@ export function createPriceIntelligence({ evidenceStore, priceStore, ledgerBridg
           'PRICE_SOURCE_NOT_FOUND'
         );
       }
+      const excerptDigest = typeof sourceRecord.excerpt === 'string'
+        ? createHash('sha256').update(sourceRecord.excerpt).digest('hex')
+        : null;
+      if (!excerptDigest || excerptDigest !== sourceRecord.source?.content_sha256) {
+        throw new PriceIntelligenceError('source evidence content hash is invalid', 409, 'PRICE_SOURCE_HASH_MISMATCH');
+      }
 
       const policy = await policyBridge.authorize({
         agent: 'analyst',
@@ -110,11 +116,35 @@ export function createPriceIntelligence({ evidenceStore, priceStore, ledgerBridg
         environment: 'sandbox'
       });
       if (!policy || policy.schema !== 'avrone-i2.policy-batch-decision/v1' ||
-          policy.allowed !== true || !Array.isArray(policy.decisions)) {
-        throw new PriceIntelligenceError('CONTROL12 denied price observation', 403, 'PRICE_POLICY_DENIED');
+          typeof policy.allowed !== 'boolean' || !Array.isArray(policy.decisions)) {
+        throw new PriceIntelligenceError('CONTROL12 returned an invalid policy decision', 502, 'PRICE_POLICY_INVALID');
       }
 
       const observedAt = now().toISOString();
+      await ledgerBridge.appendEvent({
+        schema: 'avrone-i2.event/v1',
+        event_id: randomUUID(),
+        occurred_at: observedAt,
+        task_id: input.task_id,
+        producer: 'avrone-i2.price-intelligence',
+        correlation_id: input.task_id,
+        event_type: 'policy.decision',
+        data_classification: 'public',
+        payload: {
+          policy_schema: policy.schema,
+          allowed: policy.allowed,
+          agent: 'analyst',
+          capabilities: ['evidence.read', 'price.observe'],
+          decisions: policy.decisions.map((item) => ({
+            capability: String(item.capability || ''),
+            allowed: item.allowed === true,
+            reason: String(item.reason || '')
+          }))
+        }
+      });
+      if (policy.allowed !== true) {
+        throw new PriceIntelligenceError('CONTROL12 denied price observation', 403, 'PRICE_POLICY_DENIED');
+      }
       const observation = {
         observation_id: randomUUID(),
         task_id: input.task_id,
