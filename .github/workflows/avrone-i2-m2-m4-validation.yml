@@ -1,0 +1,88 @@
+name: AVRONE-I2 M2 M4 integration validation
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - "platform/src/research/**"
+      - "platform/src/contracts/**"
+      - "platform/test/avrone-i2-*.test.mjs"
+      - "schemas/avrone-i2/**"
+      - ".github/workflows/avrone-i2-m2-m4-validation.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "platform/src/research/**"
+      - "platform/src/contracts/**"
+      - "platform/test/avrone-i2-*.test.mjs"
+      - "schemas/avrone-i2/**"
+      - ".github/workflows/avrone-i2-m2-m4-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  intelligence-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout LICP
+        uses: actions/checkout@v4
+        with:
+          path: living-intermediate-control-plane
+      - name: Checkout Crow OS feature branch
+        uses: actions/checkout@v4
+        with:
+          repository: doitupsolutions810-crow/crow-os
+          ref: feat/avrone-i2-ledger-contract
+          path: crow-os
+      - name: Checkout CONTROL12 feature branch
+        uses: actions/checkout@v4
+        with:
+          repository: doitupsolutions810-crow/control12-lattice-ops
+          ref: feat/avrone-i2-sandbox-policy
+          path: control12-lattice-ops
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Initialize signed Crow OS development ledger
+        working-directory: living-intermediate-control-plane
+        env:
+          CROW_OS_HOME: ${{ runner.temp }}/avrone-i2-m2-crow-home
+          PYTHONPATH: ${{ github.workspace }}/crow-os/src
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from crow_os.runtime import Kernel
+          home = Path(os.environ["CROW_OS_HOME"])
+          kernel = Kernel(home, production=False)
+          assert kernel.ledger.verify()["ok"]
+          PY
+      - name: Run complete LICP platform suite against real policy and ledger bridges
+        working-directory: living-intermediate-control-plane
+        env:
+          AVRONE_CROW_OS_REPO_PATH: ${{ github.workspace }}/crow-os
+          AVRONE_CROW_OS_HOME: ${{ runner.temp }}/avrone-i2-m2-crow-home
+          AVRONE_CROW_OS_PYTHON: python
+          AVRONE_CONTROL12_LATTICE_OPS_PATH: ${{ github.workspace }}/control12-lattice-ops
+          AVRONE_RESEARCH_PROVIDER: fixture
+        run: |
+          node --check platform/src/research/claim-verifier.mjs
+          node --check platform/src/research/price-intelligence.mjs
+          node --check platform/src/server.mjs
+          npm --prefix platform test
+      - name: Run Crow OS signed event and price-event tests
+        working-directory: crow-os
+        env:
+          PYTHONPATH: ${{ github.workspace }}/crow-os/src
+        run: python -m unittest discover -s tests -p 'test_avrone_i2_intelligence.py' -v
+      - name: Run CONTROL12 capability policy suite
+        working-directory: control12-lattice-ops
+        run: |
+          python -m pip install --disable-pip-version-check pytest
+          python -m pytest tests/test_avrone_i2_sandbox_policy.py -q
