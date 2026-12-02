@@ -191,25 +191,39 @@
           "type": "boolean"
         },
         "result": {
-          "$ref": "#/$defs/response"
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/response"
+            }
+          ]
         },
         "error": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "code",
-            "message"
-          ],
-          "properties": {
-            "code": {
-              "type": "string",
-              "maxLength": 80
+          "anyOf": [
+            {
+              "type": "null"
             },
-            "message": {
-              "type": "string",
-              "maxLength": 500
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "message"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                "message": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              }
             }
-          }
+          ]
         },
         "status_url": {
           "type": "string",
