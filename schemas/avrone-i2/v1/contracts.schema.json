@@ -584,7 +584,8 @@
             "sandbox.run.completed",
             "sandbox.run.failed",
             "policy.decision",
-            "research.claim.adjudicated"
+            "research.claim.adjudicated",
+            "market.price.observed"
           ]
         },
         "data_classification": {
