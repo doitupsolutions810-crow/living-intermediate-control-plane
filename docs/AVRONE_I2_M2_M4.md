@@ -10,13 +10,15 @@ The request contains:
 - `claims`: 1-100 verifier-authored propositions, each with 0-30 evidence links
 - each evidence link contains `evidence_id`, `relationship` (`supports`, `refutes`, `qualifies`), and an exact quote from the captured excerpt
 
+This is a **claim-evidence adjudicator**, not an autonomous truth oracle. The output schema is `avrone-i2.claim-evidence-adjudication/v1` and emits `research.claim.adjudicated` events.
+
 The verifier:
 1. Requests `evidence.read` and `verification.run` under the CONTROL12 `verifier` role.
 2. Reads the evidence manifest through its hash-chain verifier.
 3. Checks task binding, data classification, excerpt SHA-256, evidence identity and verbatim quote presence.
 4. Separates support, refutation and qualification.
 5. Reports `supported`, `contradicted`, `mixed` or `insufficient_evidence`.
-6. Records a `research.claim.verified` event in the Crow OS signed ledger.
+6. Records a `research.claim.adjudicated` event in the Crow OS signed ledger.
 
 **Interpretation boundary:** the relationship labels are supplied by the verifier agent/reviewer; this module does not infer semantics from prose. Distinct hostnames are not proof of independent ownership or editorial independence. No numeric truth-confidence score is produced. A `supported` status means the cited source excerpts match the supplied support relations, not that the proposition has been proven true.
 
@@ -26,7 +28,7 @@ Endpoints:
 - `POST /api/v1/prices/observe`
 - `GET /api/v1/prices/history?item_identity=mpn%3Aabc-123&merchant=Example%20Merchant`
 
-An observation must be tied to a public evidence record captured for the same task. CONTROL12 authorization is requested for `evidence.read` + `price.observe` under the `analyst` role. The original source excerpt SHA-256 is checked before accepting an observation. Accepted observations are stored in a separate append-only hash-chained manifest and a `market.price.observed` event is written to Crow OS.
+An observation must be tied to a public evidence record captured for the same task. CONTROL12 authorization is requested for `evidence.read` + `price.observe` under the `analyst` role. Each record carries `verification_status: unverified` until a later independent review. The original source excerpt SHA-256 is checked before accepting an observation. Accepted observations are stored in a separate append-only hash-chained manifest and a `market.price.observed` event is written to Crow OS.
 
 ### Typed item identity
 
