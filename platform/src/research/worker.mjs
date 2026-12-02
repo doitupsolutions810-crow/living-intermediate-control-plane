@@ -275,7 +275,10 @@ export function createResearchWorker({ provider, evidenceStore, ledgerBridge, po
         }
       });
 
-      const timeout = Math.min(30000, task.budget.max_duration_seconds * 1000);
+      // Remote queue execution needs a small transport/polling grace beyond the
+      // Grok task's own hard execution deadline; the remote worker still enforces
+      // task.budget.max_duration_seconds and LICP retains an outer cancellation cap.
+      const timeout = Math.min(40000, task.budget.max_duration_seconds * 1000 + (provider.name === 'grok-bot' ? 10000 : 0));
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeout);
       let results;
