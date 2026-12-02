@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { validateResearchTask, validateEvidenceDigest } from '../src/contracts/avrone-i2.mjs';
+
+const validTask = () => ({
+  schema: 'avrone-i2.research-task/v1',
+  task_id: 'task-001',
+  objective: 'Compare official service pricing and verify source dates',
+  actor: { id: 'operator-1', kind: 'user' },
+  scope: { data_classification: 'public', allowed_domains: ['api.exa.ai', 'api.tavily.com'] },
+  policy_profile: 'sandbox',
+  budget: { max_steps: 40, max_duration_seconds: 900, max_cost_usd: 2.5 },
+  deadline_at: '2026-12-03T12:00:00Z',
+  requested_capabilities: ['research.search', 'research.fetch', 'evidence.write', 'verification.run']
+});
+
+test('admits a well-formed bounded sandbox research task', () => {
+  assert.deepEqual(validateResearchTask(validTask()), { valid: true, errors: [] });
+});
+
+test('rejects production policy profiles', () => {
+  const task = validTask();
+  task.policy_profile = 'production';
+  const result = validateResearchTask(task);
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.includes('only sandbox policy profile is admitted'));
+});
+
+test('rejects privilege escalation and unknown properties', () => {
+  const task = validTask();
+  task.requested_capabilities.push('deployment.execute:production', 'secret.read');
+  task.unreviewed = true;
+  const result = validateResearchTask(task);
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.includes('task contains unknown properties'));
+  assert.ok(result.errors.includes('requested_capabilities contains an unsupported or duplicate capability'));
+});
+
+test('rejects unbounded budgets and malformed deadlines', () => {
+  const task = validTask();
+  task.budget.max_steps = 100000;
+  task.budget.max_cost_usd = Infinity;
+  task.deadline_at = 'tomorrow';
+  assert.equal(validateResearchTask(task).valid, false);
+});
+
+test('rejects malformed evidence digests', () => {
+  assert.equal(validateEvidenceDigest('a'.repeat(64)), true);
+  assert.equal(validateEvidenceDigest('A'.repeat(64)), false);
+  assert.equal(validateEvidenceDigest('not-a-digest'), false);
+});
