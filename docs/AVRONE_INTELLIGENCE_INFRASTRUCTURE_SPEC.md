@@ -449,7 +449,47 @@ Acceptance:
 - Currency, shipping and tax fields are not silently conflated.
 - Every observation has a source and retrieval timestamp.
 
-### M5 — Controlled evolution and operations
+### M5 — Authenticated Grok-Bot research dispatch (implemented)
+Deliver:
+- Strict service-to-service request and response contracts.
+- Fixed read-only researcher profile with task-scoped HTTPS domain allowlists.
+- Direct page-capture evidence receipts; model-authored final prose is never accepted as evidence.
+- Bounded deadlines, output sizes, tool steps, cancellation and concurrency.
+- LICP-side revalidation, evidence hashing, append-only storage and Crow OS audit events.
+
+Acceptance:
+- Only the fixed research identity and scoped read-only tools execute.
+- Off-domain and redirected requests are rejected.
+- Candidate evidence remains unverified until independent adjudication.
+
+### M6 — Durable dispatch queue and task lifecycle (implemented, local single-host)
+Deliver:
+- Persistent SQLite WAL queue with idempotent task IDs and bounded outstanding work.
+- Worker leases, heartbeats, expiry recovery, bounded contention retries and restart persistence.
+- Submit/status/cancel APIs with bounded result retention.
+- LICP submit-and-poll client with cancellation propagation.
+- Explicit execution-mode gate that refuses unsupported microVM mode.
+
+Acceptance:
+- Acknowledged tasks survive service restarts on persistent local storage.
+- Duplicate submissions do not create duplicate work.
+- Queued and running tasks can be inspected and canceled.
+- Unsupported execution modes fail closed, never fall back silently.
+
+### M7 — Per-task microVM and distributed execution (not yet implemented)
+Deliver:
+- Kata/Firecracker executor that runs the complete agent loop and task tool broker inside a task-scoped guest.
+- Task-specific storage/secret isolation, verified image identity, quotas and teardown.
+- Tested egress broker, service-to-service workload identity/mTLS and multi-host durable queue.
+- Crash-safe cancellation, cleanup, lease fencing and runtime attestation.
+
+Acceptance:
+- No agent loop or research tool runs in the Grok-Bot host process.
+- Guest teardown is verified after completion, cancellation, timeout and worker loss.
+- Egress policy and quota tests pass on the actual microVM runtime.
+- Queue acknowledgement survives a multi-host worker restart without duplicate execution.
+
+### M8 — Controlled evolution and operations
 Deliver:
 - Benchmark runner, signed build artifacts, SBOM, telemetry, dashboards, backup/restore drills.
 - Pull-request generation and human promotion workflow.
