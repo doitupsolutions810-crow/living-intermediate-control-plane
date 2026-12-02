@@ -22,6 +22,20 @@ test('cross-repository CONTROL12 bridge admits research but denies production ex
     environment: 'sandbox'
   });
   assert.equal(deny.allowed, false);
+
+  const verifier = await bridge.authorize({
+    agent: 'verifier',
+    capabilities: ['evidence.read', 'verification.run'],
+    environment: 'sandbox'
+  });
+  assert.equal(verifier.allowed, true);
+
+  const analyst = await bridge.authorize({
+    agent: 'analyst',
+    capabilities: ['evidence.read', 'price.observe'],
+    environment: 'sandbox'
+  });
+  assert.equal(analyst.allowed, true);
 });
 
 test('cross-repository Crow OS bridge appends a signed event to the initialized ledger', { skip: !crowConfigured }, async () => {
