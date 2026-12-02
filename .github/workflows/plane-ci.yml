@@ -48,6 +48,7 @@ jobs:
       - name: Doctor
         run: node status/doctor.mjs
 
+      # AVRONE-I2 schemas, fixtures and admission validators are covered by platform npm test.
       - name: Self-test and platform tests
         run: npm test
 
