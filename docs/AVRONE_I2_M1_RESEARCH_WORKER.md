@@ -2,14 +2,15 @@
 
 The first research vertical slice is provenance-first. It captures source records
 and excerpts, computes content hashes, persists a tamper-evident local evidence
-manifest, and emits typed task/source/report events into the Crow OS signed ledger.
+manifest, and emits typed task/source/report events into the Crow OS signed ledger. Before any provider call, the worker also requests
+sandbox capability admission from CONTROL12.
 
 ## Offline local profile
 
-Requirements: Node.js 20+, Python 3.11+, and a sibling Crow OS checkout (or set
-AVRONE_CROW_OS_REPO_PATH).
+Requirements: Node.js 20+, Python 3.11+, and sibling Crow OS and CONTROL12
+checkouts (or set AVRONE_CROW_OS_REPO_PATH and AVRONE_CONTROL12_LATTICE_OPS_PATH).
 
-Run: `scripts/dev-avrone-i2.sh`
+Run: `bash scripts/dev-avrone-i2.sh`
 
 The default provider is `fixture`. These records are synthetic test fixtures,
 not live web results. This mode requires no cloud/API credentials.
