@@ -20,6 +20,7 @@ import { createResearchProviderFromEnv, createEvidenceStore, createResearchWorke
 import { createCrowLedgerBridge } from './research/crow-ledger-bridge.mjs';
 import { createControl12PolicyBridge } from './research/control12-policy-bridge.mjs';
 import { createClaimVerifier } from './research/claim-verifier.mjs';
+import { createPriceIntelligence } from './research/price-intelligence.mjs';
 
 await fs.mkdir(config.root, { recursive: true });
 await fs.mkdir(config.workspace, { recursive: true });
@@ -54,6 +55,15 @@ const researchWorker = createResearchWorker({
 });
 const claimVerifier = createClaimVerifier({
   evidenceStore: researchEvidenceStore,
+  ledgerBridge: crowLedgerBridge,
+  policyBridge: control12PolicyBridge
+});
+const priceHistoryDir = process.env.AVRONE_PRICE_HISTORY_DIR
+  || path.join(config.root, 'price-history');
+const priceHistoryStore = createEvidenceStore({ directory: priceHistoryDir });
+const priceIntelligence = createPriceIntelligence({
+  evidenceStore: researchEvidenceStore,
+  priceStore: priceHistoryStore,
   ledgerBridge: crowLedgerBridge,
   policyBridge: control12PolicyBridge
 });
@@ -176,6 +186,8 @@ const handler = async (req, res) => {
         crow_ledger_configured: crowLedgerBridge.configured,
         control12_policy_configured: control12PolicyBridge.configured,
         claim_verifier: 'evidence-link-adjudicator-v1',
+        price_intelligence: 'source-bound-observations-v1',
+        price_history_store: 'append-only-jsonl-sha256-chain',
         evidence_store: 'append-only-jsonl-sha256-chain',
         autonomous_actions: false,
         production_mutation: false
@@ -275,6 +287,27 @@ const handler = async (req, res) => {
         dataClassification: body.data_classification ?? null
       });
       return sendJson(res, 200, report);
+    }
+    if (req.method === 'POST' && url.pathname === '/api/v1/prices/observe') {
+      const body = await readJson(req, config.maxBodyBytes);
+      if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        return sendJson(res, 400, { error: 'request body must be a price observation object' });
+      }
+      const result = await priceIntelligence.observe(body);
+      return sendJson(res, 201, result);
+    }
+    if (req.method === 'GET' && url.pathname === '/api/v1/prices/history') {
+      const itemIdentity = url.searchParams.get('item_identity');
+      const merchant = url.searchParams.get('merchant');
+      const observations = await priceIntelligence.history({
+        itemIdentity,
+        merchant
+      });
+      return sendJson(res, 200, {
+        schema: 'avrone-i2.price-history/v1',
+        count: observations.length,
+        observations
+      });
     }
     if (req.method === 'POST' && url.pathname === '/api/v1/audio/tick') {
       const body = await readJson(req, config.maxBodyBytes);
