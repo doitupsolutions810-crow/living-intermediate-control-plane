@@ -30,6 +30,9 @@ test("Grok-Bot provider sends a bounded contract and validates task-bound eviden
             schema: "avrone-i2.grok-dispatch-response/v1",
             task_id: "research-task-123",
             status: "completed",
+            agent_id: "grok-researcher",
+            started_at: "2026-12-02T07:00:00.000Z",
+            completed_at: "2026-12-02T07:00:02.000Z",
             results: [
               { url: "https://example.org/primary", title: "Primary source", content: "Page excerpt", published_date: "2026-11-30" },
               { url: "https://outside.test/nope", title: "Outside", content: "must be filtered" },
