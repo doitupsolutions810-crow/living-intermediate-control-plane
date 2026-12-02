@@ -63,7 +63,7 @@ test('positive and negative research-task fixtures exercise the admission contra
 test('shared contract bundle defines strict research, evidence, price, verification, attestation and event records', async () => {
   const schemaUrl = new URL('../../schemas/avrone-i2/v1/contracts.schema.json', import.meta.url);
   const bundle = JSON.parse(await readFile(schemaUrl, 'utf8'));
-  for (const name of ['ResearchTask', 'Source', 'Claim', 'EvidenceArtifact', 'PriceObservation', 'VerificationRun', 'Attestation', 'Event']) {
+  for (const name of ['ResearchTask', 'Source', 'Claim', 'ClaimEvidenceLink', 'ClaimAdjudicationInput', 'EvidenceArtifact', 'EvidenceRecord', 'PriceObservation', 'VerificationRun', 'Attestation', 'Event']) {
     const definition = bundle.$defs[name];
     assert.ok(definition, `missing schema definition: ${name}`);
     assert.equal(definition.type, 'object');
