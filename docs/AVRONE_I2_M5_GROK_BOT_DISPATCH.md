@@ -35,7 +35,12 @@ and emits the Crow OS task/source/report events. Returned evidence remains
   checked against the same allowlist and the existing public-network guard.
 - The task is public-only, with a maximum of 10 results, 8 execution steps and
   30 seconds. Objective length, domain syntax, field set and task ID are checked
-  at the dispatch boundary.
+  at the dispatch boundary. The service defaults to at most two active tasks
+  (configurable from 1 to 8 with `AVRONE_I2_DISPATCH_MAX_ACTIVE`).
+- Source excerpts are copied into the response only from successful 2xx page
+  captures returned by the scoped `web.scrape` tool. The agent's final prose or
+  JSON is never accepted as evidence content; LICP still recalculates hashes and
+  independently validates each result before storing it.
 - HTTP redirects for the LICP-to-Grok service request are disabled. HTTPS is
   mandatory except explicit localhost development.
 - Caller disconnect, task timeout, or an authenticated cancel request aborts
