@@ -19,6 +19,7 @@ import { buildSessionLink, createSessionLinkStore } from './attestation/session-
 import { createResearchProviderFromEnv, createEvidenceStore, createResearchWorker } from './research/worker.mjs';
 import { createCrowLedgerBridge } from './research/crow-ledger-bridge.mjs';
 import { createControl12PolicyBridge } from './research/control12-policy-bridge.mjs';
+import { createClaimVerifier } from './research/claim-verifier.mjs';
 
 await fs.mkdir(config.root, { recursive: true });
 await fs.mkdir(config.workspace, { recursive: true });
@@ -47,6 +48,11 @@ const crowLedgerBridge = createCrowLedgerBridge();
 const control12PolicyBridge = createControl12PolicyBridge();
 const researchWorker = createResearchWorker({
   provider: researchProvider,
+  evidenceStore: researchEvidenceStore,
+  ledgerBridge: crowLedgerBridge,
+  policyBridge: control12PolicyBridge
+});
+const claimVerifier = createClaimVerifier({
   evidenceStore: researchEvidenceStore,
   ledgerBridge: crowLedgerBridge,
   policyBridge: control12PolicyBridge
@@ -169,6 +175,7 @@ const handler = async (req, res) => {
         provider_ready: researchProvider.name !== 'disabled',
         crow_ledger_configured: crowLedgerBridge.configured,
         control12_policy_configured: control12PolicyBridge.configured,
+        claim_verifier: 'evidence-link-adjudicator-v1',
         evidence_store: 'append-only-jsonl-sha256-chain',
         autonomous_actions: false,
         production_mutation: false
@@ -255,6 +262,18 @@ const handler = async (req, res) => {
         return sendJson(res, 400, { error: 'request body must be an object containing task' });
       }
       const report = await researchWorker.run(body.task);
+      return sendJson(res, 200, report);
+    }
+    if (req.method === 'POST' && url.pathname === '/api/v1/research/verify') {
+      const body = await readJson(req, config.maxBodyBytes);
+      if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        return sendJson(res, 400, { error: 'request body must be an object containing task_id and claims' });
+      }
+      const report = await claimVerifier.verify({
+        taskId: body.task_id,
+        claims: body.claims,
+        dataClassification: body.data_classification ?? null
+      });
       return sendJson(res, 200, report);
     }
     if (req.method === 'POST' && url.pathname === '/api/v1/audio/tick') {
