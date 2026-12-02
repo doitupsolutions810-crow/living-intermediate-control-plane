@@ -2,7 +2,7 @@
 
 ## Claim evidence adjudication
 
-Endpoint: `POST /api/v1/research/verify`
+Endpoint: `POST /api/v1/research/adjudicate`
 
 The request contains:
 - `task_id`
