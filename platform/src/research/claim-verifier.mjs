@@ -61,7 +61,7 @@ export function evaluateClaimEvidence({ taskId, claims, evidenceRecords, dataCla
     if (record && validIdentifier(record.evidence_id)) evidenceById.set(record.evidence_id, record);
   }
 
-  const verificationId = randomUUID();
+  const adjudicationId = randomUUID();
   const startedAt = now().toISOString();
   const results = claims.map((claim, index) => {
     if (!claim || typeof claim !== 'object' || Array.isArray(claim)) {
@@ -179,14 +179,14 @@ export function evaluateClaimEvidence({ taskId, claims, evidenceRecords, dataCla
 
   const completedAt = now().toISOString();
   return {
-    schema: 'avrone-i2.claim-verification/v1',
-    verification_id: verificationId,
+    schema: 'avrone-i2.claim-evidence-adjudication/v1',
+    adjudication_id: adjudicationId,
     task_id: taskId,
     data_classification: effectiveClassification,
     started_at: startedAt,
     completed_at: completedAt,
-    result: results.some((item) => item.status === 'mixed') ? 'partial'
-      : results.every((item) => item.status === 'supported' || item.status === 'contradicted') ? 'pass'
+    adjudication_status: results.some((item) => item.status === 'mixed') ? 'partial'
+      : results.every((item) => item.status !== 'insufficient_evidence') ? 'complete'
       : 'inconclusive',
     claims: results,
     summary: {
@@ -226,11 +226,11 @@ export function createClaimVerifier({ evidenceStore, ledgerBridge, policyBridge,
           occurred_at: report.completed_at,
           task_id: taskId,
           producer: 'avrone-i2.claim-verifier',
-          correlation_id: report.verification_id,
-          event_type: 'research.claim.verified',
+          correlation_id: report.adjudication_id,
+          event_type: 'research.claim.adjudicated',
           data_classification: report.data_classification,
           payload: {
-            verification_id: report.verification_id,
+            adjudication_id: report.adjudication_id,
             claim_id: claim.claim_id,
             status: claim.status,
             evidence_strength: claim.evidence_strength,
