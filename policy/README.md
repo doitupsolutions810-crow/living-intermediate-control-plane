@@ -21,12 +21,12 @@ conftest test --policy policy/snyk-results.rego data/snyk-test.json
 
 | File | Purpose |
 |------|--------|
-| `deny-critical-only.rego` | Trivy CRITICAL only |
+| `docs/policy-examples/deny-critical-only.rego` | Trivy CRITICAL only |
 | `require-results.rego` | Trivy Results required |
 | `max-vuln-count.rego` | Trivy total cap |
 | `deny-fixed-only.rego` | Trivy fixable HIGH/CRITICAL |
 | `deny-secret-any.rego` | Any Trivy secret |
-| `snyk-critical-only.rego` | Snyk CRITICAL only |
+| `docs/policy-examples/snyk-critical-only.rego` | Snyk CRITICAL only |
 | `snyk-max-count.rego` | Snyk total cap |
 
 ## Kubernetes Gatekeeper
