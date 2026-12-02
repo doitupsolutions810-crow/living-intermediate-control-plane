@@ -17,9 +17,29 @@ not live web results. This mode requires no cloud/API credentials.
 
 ## Live search
 
-Set `AVRONE_RESEARCH_PROVIDER=tavily` and `TAVILY_API_KEY` in the trusted
-process environment, then restart the service. Tavily is approved for public
-data only in this v1 adapter. Internal tasks are rejected by a public-only provider.
+Two public-data providers are available:
+
+- **Tavily:** set `AVRONE_RESEARCH_PROVIDER=tavily` and `TAVILY_API_KEY`.
+- **Grok-Bot sandbox dispatch:** set `AVRONE_RESEARCH_PROVIDER=grok-bot`,
+  `AVRONE_GROK_BOT_URL`, and `AVRONE_GROK_BOT_TOKEN`. The LICP process sends
+  a strict, task-scoped dispatch request to Grok-Bot over HTTPS. Set
+  `AVRONE_GROK_BOT_API_TOKEN` to the Grok-Bot `API_TOKEN` when its global
+  `API_AUTH=on` middleware is enabled. Use separate values for the dispatch
+  secret and the global API token. HTTP is accepted only for explicit localhost
+  development with `AVRONE_GROK_BOT_ALLOW_HTTP=true`.
+
+On Grok-Bot, configure `AVRONE_I2_DISPATCH_TOKEN` to the same value as LICP's
+`AVRONE_GROK_BOT_TOKEN`. Keep `API_AUTH=on`; configure the normal `API_TOKEN`
+separately. The dispatch endpoint is `POST /api/avrone/research/dispatch` and
+the task cancellation endpoint is `DELETE /api/avrone/research/dispatch/:taskId`.
+Only public tasks are sent to Grok-Bot. Its fixed `grok-researcher` identity
+receives only read-only web search and scraping tools. Every requested page and
+redirect is constrained to the task's HTTPS domain allowlist. The dispatch
+budget is capped at 10 candidate results, 8 model/tool steps and 30 seconds.
+
+Tavily and Grok-Bot are public-data-only in this v1. Internal tasks are rejected
+by these public-only providers. Provider readiness appears in
+`GET /api/v1/research/status`.
 
 The worker:
 - accepts only the versioned v1 sandbox task envelope;
