@@ -18,8 +18,10 @@ The job lifecycle is:
 A worker claims a queued task under a SQLite write transaction, records a
 worker lease, refreshes that lease while executing, and stores the result or
 bounded error. Startup/polling recovery returns expired running leases to the
-queue. Transient dispatch contention is retried with a bounded delay and attempt
-limit. Repeated submissions with the same task ID and same request are
+queue. The queue runner's explicit graceful-close path now releases active
+leases back to `queued` unless the caller separately requested cancellation;
+an abrupt process loss is recovered after lease expiry. Transient dispatch
+contention is retried with a bounded delay and attempt limit. Repeated submissions with the same task ID and same request are
 idempotent; reusing a task ID for a different request returns a conflict.
 The SQLite file is created with POSIX mode `0600`; expired terminal rows are
 pruned by the queue worker during its polling cycle.
