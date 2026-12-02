@@ -1,0 +1,75 @@
+name: AVRONE OPA policy validation
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - "policy/**/*.rego"
+      - ".github/workflows/avrone-opa-policy-validation.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "policy/**/*.rego"
+      - ".github/workflows/avrone-opa-policy-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  conftest-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Conftest v0.71.1
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="0.71.1"
+          archive="conftest_${version}_Linux_x86_64.tar.gz"
+          base="https://github.com/open-policy-agent/conftest/releases/download/v${version}"
+          curl -fsSL "${base}/${archive}" -o "/tmp/${archive}"
+          curl -fsSL "${base}/checksums.txt" -o /tmp/conftest-checksums.txt
+          grep " ${archive}$" /tmp/conftest-checksums.txt | (cd /tmp && sha256sum --check)
+          tar -xzf "/tmp/${archive}" -C /tmp conftest
+          sudo install -m 0755 /tmp/conftest /usr/local/bin/conftest
+          conftest --version
+
+      - name: Create policy fixtures
+        run: |
+          mkdir -p /tmp/avrone-policy-fixtures
+          cat > /tmp/avrone-policy-fixtures/trivy-clean.json <<'JSON'
+          {"Results":[{"Target":"fixture","Vulnerabilities":[],"Secrets":[],"Misconfigurations":[]}]}
+          JSON
+          cat > /tmp/avrone-policy-fixtures/trivy-high.json <<'JSON'
+          {"Results":[{"Target":"fixture","Vulnerabilities":[{"VulnerabilityID":"CVE-TEST-HIGH","PkgName":"fixture-lib","Severity":"HIGH","FixedVersion":"2.0"}],"Secrets":[],"Misconfigurations":[]}]}
+          JSON
+          cat > /tmp/avrone-policy-fixtures/snyk-clean.json <<'JSON'
+          {"ok":true,"vulnerabilities":[]}
+          JSON
+          cat > /tmp/avrone-policy-fixtures/snyk-critical.json <<'JSON'
+          {"ok":false,"vulnerabilities":[{"id":"SNYK-TEST-CRITICAL","severity":"critical","packageName":"fixture-lib"}]}
+          JSON
+
+      - name: Active Trivy policy passes clean report
+        run: conftest test -p policy/trivy-results.rego /tmp/avrone-policy-fixtures/trivy-clean.json
+
+      - name: Active Trivy policy rejects HIGH vulnerability
+        shell: bash
+        run: |
+          if conftest test -p policy/trivy-results.rego /tmp/avrone-policy-fixtures/trivy-high.json; then
+            echo "FAIL: Trivy policy accepted a HIGH vulnerability" >&2
+            exit 1
+          fi
+
+      - name: Active Snyk policy passes clean report
+        run: conftest test -p policy/snyk-results.rego /tmp/avrone-policy-fixtures/snyk-clean.json
+
+      - name: Active Snyk policy rejects CRITICAL vulnerability
+        shell: bash
+        run: |
+          if conftest test -p policy/snyk-results.rego /tmp/avrone-policy-fixtures/snyk-critical.json; then
+            echo "FAIL: Snyk policy accepted a CRITICAL vulnerability" >&2
+            exit 1
+          fi
