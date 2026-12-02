@@ -9,7 +9,7 @@ it does not adjudicate claims or declare facts verified.
 
 ## Contract
 
-Canonical JSON Schema: `schemas/avrone-i2/v1/grok-dispatch.schema.json` (request and response definitions are in `$defs`).
+Canonical JSON Schema: `schemas/avrone-i2/v1/grok-dispatch.schema.json` (request, response and durable job envelopes are in `$defs`).
 
 LICP sends `avrone-i2.grok-dispatch-request/v1` with only:
 - `task_id` and the validated `objective`;
@@ -37,6 +37,15 @@ and emits the Crow OS task/source/report events. Returned evidence remains
   30 seconds. Objective length, domain syntax, field set and task ID are checked
   at the dispatch boundary. The service defaults to at most two active tasks
   (configurable from 1 to 8 with `AVRONE_I2_DISPATCH_MAX_ACTIVE`).
+- Jobs are submitted to `POST /api/avrone/research/jobs`, polled through
+  `GET /api/avrone/research/jobs/:taskId`, and canceled with
+  `DELETE /api/avrone/research/jobs/:taskId`. `GET /api/avrone/research/queue`
+  reports queue depth and worker readiness. The earlier synchronous dispatch
+  endpoint remains for compatibility; the LICP provider now uses the queue API.
+- The worker persists validated request envelopes, job state, attempt counts,
+  task leases and results in a local SQLite WAL database. Outstanding jobs are
+  bounded (default 100), expired leases are recovered, and terminal records
+  are retained for seven days by default.
 - Source excerpts are copied into the response only from successful 2xx page
   captures returned by the scoped `web.scrape` tool. The agent's final prose or
   JSON is never accepted as evidence content; LICP still recalculates hashes and
@@ -67,6 +76,10 @@ On Grok-Bot:
 API_AUTH=on
 API_TOKEN=<same value as LICP AVRONE_GROK_BOT_API_TOKEN>
 AVRONE_I2_DISPATCH_TOKEN=<same value as LICP AVRONE_GROK_BOT_TOKEN>
+AVRONE_I2_DISPATCH_MAX_ACTIVE=2
+AVRONE_I2_DISPATCH_MAX_OUTSTANDING=100
+AVRONE_I2_JOB_RETENTION_DAYS=7
+AVRONE_I2_EXECUTION_MODE=host-process-restricted
 ```
 
 Use a secret manager or deployment secret injection in actual deployments.
@@ -75,7 +88,7 @@ development only.
 
 ## Verification
 
-- Grok-Bot: `node --test tests/unit/avrone-i2-dispatch.test.mjs` and
+- Grok-Bot: `node --test tests/unit/avrone-i2-dispatch.test.mjs tests/unit/avrone-i2-dispatch-queue.test.mjs tests/unit/avrone-i2-isolation.test.mjs` and
   `npm test`.
 - LICP: `cd platform && node --test test/avrone-i2-grok-bot-provider.test.mjs`
   and `npm test`.
@@ -83,11 +96,20 @@ development only.
 
 ## Security boundary and remaining work
 
-This is an authenticated, in-process agent-runtime dispatch, not a separate
-microVM scheduler. The researcher agent's Docker node remains network-disabled,
-but public retrieval occurs through Grok-Bot's host-side, netguarded web tools.
-The endpoint does not yet provision a per-task container or task-scoped
-filesystem. Production deployment should add a queue-backed worker lifecycle,
-per-task microVM or equivalent isolation, service-to-service mTLS/rotating
-credentials, and a tested network egress policy before enabling autonomous
-long-running research.
+Dispatch now uses a durable SQLite WAL queue with bounded outstanding jobs,
+leased claims/heartbeats, restart recovery, bounded retries for transient worker
+contention, idempotent task IDs, cancellation, persisted results and seven-day
+default terminal retention. LICP submits and polls durable jobs rather than
+holding a single HTTP request open for the entire run. The queue database must
+live on persistent local storage; it is not a multi-region or network-filesystem
+distributed queue.
+
+Execution still uses the fixed Grok-Bot agent runtime in the service process;
+public retrieval occurs through host-side netguarded web tools. The default
+`host-process-restricted` mode is explicitly **not a per-task microVM**. Setting
+`AVRONE_I2_EXECUTION_MODE=microvm` (or any unsupported mode) disables research
+execution and returns an unavailable response rather than silently falling
+back. A real Kata/Firecracker executor that runs the complete agent loop and
+tool broker inside a task VM, plus service-to-service mTLS/rotating credentials
+and tested network egress policy, remains required before production autonomous
+research.
