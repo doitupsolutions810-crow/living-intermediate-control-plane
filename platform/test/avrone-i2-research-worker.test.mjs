@@ -52,15 +52,56 @@ test('fixture research worker stores provenance and writes Crow OS task/source/r
     assert.equal(report.claims.length, 0);
     assert.equal(report.verification.status, 'not_run');
     assert.deepEqual(events.map((event) => event.event_type), [
+      'policy.decision',
       'research.task.created',
       'research.source.captured',
       'research.source.captured',
       'research.report.published'
     ]);
+    assert.equal(events[0].payload.allowed, true);
     assert.ok(events.every((event) => event.schema === 'avrone-i2.event/v1'));
     const manifest = await store.verify();
     assert.equal(manifest.ok, true);
     assert.equal(manifest.entries, 2);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
+
+test('worker records a denied CONTROL12 decision and never calls the provider', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'avrone-i2-policy-deny-'));
+  const store = createEvidenceStore({ directory });
+  const events = [];
+  let providerCalled = false;
+  const worker = createResearchWorker({
+    provider: {
+      name: 'blocked-provider',
+      supportedClassifications: ['public'],
+      async search() { providerCalled = true; return []; }
+    },
+    evidenceStore: store,
+    ledgerBridge: { async appendEvent(event) { events.push(event); } },
+    policyBridge: {
+      async authorize() {
+        return {
+          schema: 'avrone-i2.policy-batch-decision/v1',
+          allowed: false,
+          decisions: [{ capability: 'research.search', allowed: false, reason: 'not_in_role_allowlist' }]
+        };
+      }
+    }
+  });
+  try {
+    await assert.rejects(
+      () => worker.run(task()),
+      (error) => error instanceof ResearchWorkerError && error.code === 'RESEARCH_POLICY_DENIED'
+    );
+    assert.equal(providerCalled, false);
+    assert.equal(events.length, 1);
+    assert.equal(events[0].event_type, 'policy.decision');
+    assert.equal(events[0].payload.allowed, false);
+    assert.equal((await store.verify()).entries, 0);
   } finally {
     await fs.rm(directory, { recursive: true, force: true });
   }
