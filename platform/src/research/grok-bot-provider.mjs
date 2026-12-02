@@ -6,7 +6,7 @@ const MAX_EXCERPT_CHARS = 10_000;
 async function readCappedResponse(response, maximumBytes) {
   const declared = Number(response.headers?.get?.("content-length"));
   if (Number.isFinite(declared) && declared > maximumBytes) {
-    await response.body?.cancel?.().catch?.(() => {});
+    try { await response.body?.cancel?.(); } catch {}
     throw new Error("Grok-Bot response exceeded the configured output limit");
   }
   if (response.body?.getReader) {
