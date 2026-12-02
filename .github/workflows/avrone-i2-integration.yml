@@ -39,7 +39,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: doitupsolutions810-crow/crow-os
-          ref: feat/avrone-i2-ledger-contract
+          ref: 3ba4e6d69b611fb89a5ec50e6fda36d92cb184a8
           path: crow-os
 
       - name: Checkout AVRONE Daemon signed receiver branch
