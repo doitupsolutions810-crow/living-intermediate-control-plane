@@ -131,6 +131,6 @@ test('claim verifier requires CONTROL12 and writes claim verification events to 
   });
   assert.equal(report.claims[0].status, 'supported');
   assert.equal(events.length, 1);
-  assert.equal(events[0].event_type, 'research.claim.verified');
+  assert.equal(events[0].event_type, 'research.claim.adjudicated');
   assert.equal(events[0].data_classification, 'internal');
 });
