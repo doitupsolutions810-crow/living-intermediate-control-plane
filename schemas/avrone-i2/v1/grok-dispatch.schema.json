@@ -210,6 +210,10 @@
               "maxLength": 500
             }
           }
+        },
+        "status_url": {
+          "type": "string",
+          "maxLength": 512
         }
       }
     }
