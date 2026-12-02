@@ -7,7 +7,7 @@ function endpoint(baseUrl, allowHttp) {
   if (!baseUrl) return null;
   let base;
   try { base = new URL(baseUrl); } catch { return null; }
-  const localHost = ["localhost", "127.0.0.1", "::1"].includes(base.hostname.replace(/^\\[|\\]$/g, ""));
+  const localHost = ["localhost", "127.0.0.1", "::1"].includes(base.hostname.replace(/^\[|\]$/g, ""));
   if (base.username || base.password || base.search || base.hash) return null;
   if (base.protocol !== "https:" && !(allowHttp && localHost && base.protocol === "http:")) return null;
   return new URL("/api/avrone/research/dispatch", base).toString();
@@ -16,7 +16,7 @@ function endpoint(baseUrl, allowHttp) {
 function allowedUrl(raw, domains) {
   let url;
   try { url = new URL(String(raw)); } catch { return false; }
-  const host = url.hostname.toLowerCase().replace(/\\.$/, "");
+  const host = url.hostname.toLowerCase().replace(/\.$/, "");
   return url.protocol === "https:" && !url.username && !url.password && (!url.port || url.port === "443") &&
     domains.some(domain => host === domain || host.endsWith("." + domain));
 }
@@ -39,7 +39,7 @@ export function createGrokBotResearchProvider({
       if (!task || typeof task.task_id !== "string" || typeof task.objective !== "string") {
         throw new Error("Grok-Bot dispatch requires the validated AVRONE-I2 task context");
       }
-      const domains = [...new Set(allowedDomains.map(value => String(value).toLowerCase().replace(/\\.$/, "")))];
+      const domains = [...new Set(allowedDomains.map(value => String(value).toLowerCase().replace(/\.$/, "")))];
       if (!domains.length || domains.length > 100) throw new Error("Grok-Bot dispatch requires a bounded source-domain allowlist");
       const body = {
         schema: "avrone-i2.grok-dispatch-request/v1",
