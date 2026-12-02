@@ -149,6 +149,7 @@ export function createPriceIntelligence({ evidenceStore, priceStore, ledgerBridg
         observation_id: randomUUID(),
         task_id: input.task_id,
         data_classification: 'public',
+        verification_status: 'unverified',
         item_identity: itemIdentity,
         merchant,
         currency: input.currency,
