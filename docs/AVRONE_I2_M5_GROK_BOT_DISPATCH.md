@@ -9,6 +9,8 @@ it does not adjudicate claims or declare facts verified.
 
 ## Contract
 
+Canonical JSON Schema: `schemas/avrone-i2/v1/grok-dispatch.schema.json` (request and response definitions are in `$defs`).
+
 LICP sends `avrone-i2.grok-dispatch-request/v1` with only:
 - `task_id` and the validated `objective`;
 - the task's `allowed_domains`;
