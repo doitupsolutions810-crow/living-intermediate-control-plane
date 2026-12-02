@@ -476,18 +476,30 @@ Acceptance:
 - Queued and running tasks can be inspected and canceled.
 - Unsupported execution modes fail closed, never fall back silently.
 
-### M7 — Per-task microVM and distributed execution (not yet implemented)
+### M7 — Firecracker guest-execution prototype (code + hardware-independent tests; real-host acceptance pending)
 Deliver:
-- Kata/Firecracker executor that runs the complete agent loop and task tool broker inside a task-scoped guest.
-- Task-specific storage/secret isolation, verified image identity, quotas and teardown.
-- Tested egress broker, service-to-service workload identity/mTLS and multi-host durable queue.
-- Crash-safe cancellation, cleanup, lease fencing and runtime attestation.
+- Firecracker/jailer host preflight for KVM, cgroup-v2 controllers, exact binary versions, static ELF builds and pinned guest artifacts.
+- Per-task jail root, private kernel/rootfs copy, cgroup resource limits, new PID namespace, rootfs and vsock only (no guest network device).
+- Guest-side AVRONE research loop using host-CID vsock RPC for model inference and domain-allowlisted web tools.
+- Host broker with per-task UDS permissions, HTTPS allowlist/redirect checks and directly captured scrape receipts; the guest returns only an identity-bound task acknowledgement.
+- Fail-closed mode selection and no host-process fallback; Firecracker remains disabled in generic Compose by default.
+- Guest-image manifest/build script and hardware-independent executor/broker tests.
+
+Acceptance still outstanding:
+- Boot the pinned guest on a real Linux KVM host and prove the full agent loop runs in the guest.
+- Verify actual cgroup quotas, absence of guest IP networking, cancellation/timeout/crash teardown and cgroup/socket cleanup.
+- Run tamper tests against the real kernel/rootfs/worker artifacts and validate egress from inside the guest.
+- Add workload mTLS/rotating identity, multi-host queue/lease fencing and runtime attestation before production.
+
+### M8 — Controlled evolution and operations
+Deliver:
+- Benchmark runner, signed build artifacts, SBOM, telemetry, dashboards, backup/restore drills.
+- Pull-request generation and human promotion workflow.
 
 Acceptance:
-- No agent loop or research tool runs in the Grok-Bot host process.
-- Guest teardown is verified after completion, cancellation, timeout and worker loss.
-- Egress policy and quota tests pass on the actual microVM runtime.
-- Queue acknowledgement survives a multi-host worker restart without duplicate execution.
+- No agent can merge or deploy autonomously.
+- A full sandbox-to-review path is reproducible.
+- Recovery, security, quality and cost reports are generated.
 
 ### M8 — Controlled evolution and operations
 Deliver:
