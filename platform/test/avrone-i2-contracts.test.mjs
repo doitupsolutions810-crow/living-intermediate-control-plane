@@ -51,7 +51,7 @@ test('rejects malformed evidence digests', () => {
   assert.equal(validateEvidenceDigest('not-a-digest'), false);
 });
 
-test('shared contract bundle defines strict research, evidence, price, verification, attestation and event records', async () => {
+test('positive and negative research-task fixtures exercise the admission contract', async () => {\n  const validUrl = new URL('../../schemas/avrone-i2/v1/fixtures/research-task.valid.json', import.meta.url);\n  const invalidUrl = new URL('../../schemas/avrone-i2/v1/fixtures/research-task.invalid-production.json', import.meta.url);\n  const valid = JSON.parse(await readFile(validUrl, 'utf8'));\n  const invalid = JSON.parse(await readFile(invalidUrl, 'utf8'));\n  assert.equal(validateResearchTask(valid).valid, true);\n  assert.equal(validateResearchTask(invalid).valid, false);\n});\n\ntest('shared contract bundle defines strict research, evidence, price, verification, attestation and event records', async () => {
   const schemaUrl = new URL('../../schemas/avrone-i2/v1/contracts.schema.json', import.meta.url);
   const bundle = JSON.parse(await readFile(schemaUrl, 'utf8'));
   for (const name of ['ResearchTask', 'Source', 'Claim', 'EvidenceArtifact', 'PriceObservation', 'VerificationRun', 'Attestation', 'Event']) {
