@@ -1,0 +1,88 @@
+const RESPONSE_SCHEMA = "avrone-i2.grok-dispatch-response/v1";
+const MAX_RESPONSE_CHARS = 140_000;
+const MAX_RESULTS = 10;
+const MAX_EXCERPT_CHARS = 10_000;
+
+function endpoint(baseUrl, allowHttp) {
+  if (!baseUrl) return null;
+  let base;
+  try { base = new URL(baseUrl); } catch { return null; }
+  const localHost = ["localhost", "127.0.0.1", "::1"].includes(base.hostname.replace(/^\\[|\\]$/g, ""));
+  if (base.username || base.password || base.search || base.hash) return null;
+  if (base.protocol !== "https:" && !(allowHttp && localHost && base.protocol === "http:")) return null;
+  return new URL("/api/avrone/research/dispatch", base).toString();
+}
+
+function allowedUrl(raw, domains) {
+  let url;
+  try { url = new URL(String(raw)); } catch { return false; }
+  const host = url.hostname.toLowerCase().replace(/\\.$/, "");
+  return url.protocol === "https:" && !url.username && !url.password && (!url.port || url.port === "443") &&
+    domains.some(domain => host === domain || host.endsWith("." + domain));
+}
+
+export function createGrokBotResearchProvider({
+  baseUrl = process.env.AVRONE_GROK_BOT_URL,
+  token = process.env.AVRONE_GROK_BOT_TOKEN,
+  apiToken = process.env.AVRONE_GROK_BOT_API_TOKEN,
+  allowHttp = process.env.AVRONE_GROK_BOT_ALLOW_HTTP === "true",
+  fetchImpl = fetch
+} = {}) {
+  const dispatchUrl = endpoint(baseUrl, allowHttp);
+  const ready = Boolean(dispatchUrl && token);
+  return {
+    name: "grok-bot",
+    ready,
+    supportedClassifications: ["public"],
+    async search({ query, maxResults = 5, allowedDomains = [], signal, task } = {}) {
+      if (!ready) throw new Error("AVRONE_GROK_BOT_URL and AVRONE_GROK_BOT_TOKEN must be configured; dispatch requires HTTPS outside explicit localhost development");
+      if (!task || typeof task.task_id !== "string" || typeof task.objective !== "string") {
+        throw new Error("Grok-Bot dispatch requires the validated AVRONE-I2 task context");
+      }
+      const domains = [...new Set(allowedDomains.map(value => String(value).toLowerCase().replace(/\\.$/, "")))];
+      if (!domains.length || domains.length > 100) throw new Error("Grok-Bot dispatch requires a bounded source-domain allowlist");
+      const body = {
+        schema: "avrone-i2.grok-dispatch-request/v1",
+        task_id: task.task_id,
+        objective: task.objective || query,
+        allowed_domains: domains,
+        max_results: Math.max(1, Math.min(MAX_RESULTS, Number(maxResults) || 5)),
+        max_steps: Math.max(1, Math.min(500, Number(task.budget?.max_steps) || 8)),
+        max_duration_seconds: Math.max(1, Math.min(30, Number(task.budget?.max_duration_seconds) || 30))
+      };
+      const response = await fetchImpl(dispatchUrl, {
+        method: "POST",
+        redirect: "error",
+        headers: {
+          "content-type": "application/json",
+          "x-avrone-i2-dispatch-token": token,
+          authorization: "Bearer " + (apiToken || token)
+        },
+        body: JSON.stringify(body),
+        signal
+      });
+      if (!response.ok) {
+        const code = response.status === 401 ? "GROK_BOT_UNAUTHORIZED"
+          : response.status === 504 ? "GROK_BOT_TIMEOUT"
+          : response.status === 499 ? "GROK_BOT_CANCELED" : "GROK_BOT_DISPATCH_FAILED";
+        throw Object.assign(new Error("Grok-Bot dispatch returned HTTP " + response.status), { code, statusCode: response.status });
+      }
+      const raw = await response.text();
+      if (raw.length > MAX_RESPONSE_CHARS) throw new Error("Grok-Bot response exceeded the configured output limit");
+      let payload;
+      try { payload = JSON.parse(raw); } catch { throw new Error("Grok-Bot returned invalid JSON"); }
+      if (!payload || payload.schema !== RESPONSE_SCHEMA || payload.task_id !== task.task_id ||
+          payload.status !== "completed" || !Array.isArray(payload.results)) {
+        throw new Error("Grok-Bot response did not match the AVRONE-I2 dispatch contract");
+      }
+      return payload.results.slice(0, MAX_RESULTS).filter(item =>
+        item && allowedUrl(item.url, domains) && typeof (item.content || item.excerpt) === "string"
+      ).map(item => ({
+        url: item.url,
+        title: String(item.title || "").slice(0, 512),
+        content: String(item.content || item.excerpt).trim().slice(0, MAX_EXCERPT_CHARS),
+        ...(typeof item.published_date === "string" ? { published_date: item.published_date } : {})
+      })).filter(item => item.content);
+    }
+  };
+}
