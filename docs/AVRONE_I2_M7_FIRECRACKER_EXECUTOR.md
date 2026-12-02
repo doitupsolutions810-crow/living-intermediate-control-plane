@@ -56,8 +56,11 @@ Grok-Bot contains:
 
 The rootfs must already contain systemd, Python 3, the unprivileged `avrone`
 account and guest kernel virtio-vsock support. The image-preparation script
-installs and enables the worker service, then hashes the kernel, rootfs and
-worker into a manifest. The operator pins the manifest hash separately.
+also requires the exact guest kernel `.config` and refuses to generate a
+manifest unless it proves `CONFIG_VSOCKETS=y` and `CONFIG_VIRTIO_VSOCKETS=y`.
+It records the config digest and `guest_vsock_support` assertion alongside the
+kernel, rootfs and worker hashes. The host separately requires `/dev/vhost-vsock`
+(from host `CONFIG_VHOST_VSOCK`) and `/dev/kvm` before enabling dispatch.
 
 The host verifies absolute non-symlink paths, root-owned non-group/world-
 writable artifacts, binary SHA-256 pins, matching Firecracker/jailer versions,
@@ -73,11 +76,13 @@ subordinate identity pool:
 
 ```bash
 sudo scripts/prepare-firecracker-host.sh avrone-i2 100000 100000
+# Then build the immutable guest image and pin the resulting manifest digest.
+sudo scripts/build-firecracker-guest-image.sh rootfs.ext4 vmlinux 1.14.0 guest-kernel.config
 ```
 
-The script verifies `/dev/kvm`, checks the subordinate UID/GID ranges are not
-assigned to existing accounts, enables `cpu`, `memory` and `pids` on a
-dedicated cgroup-v2 parent and prints the corresponding configuration. It does
+The script verifies `/dev/kvm` and `/dev/vhost-vsock`, checks the subordinate
+UID/GID ranges are not assigned to existing accounts, enables `cpu`, `memory`
+and `pids` on a dedicated cgroup-v2 parent and prints the corresponding configuration. It does
 not install Firecracker, map KVM into the application container, or enable the
 AVRONE service.
 
