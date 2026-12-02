@@ -136,7 +136,7 @@ export function createGrokBotResearchProvider({
         }
         const accepted = await readJson(acceptedResponse, 16_000);
         if (!accepted || accepted.schema !== JOB_SCHEMA || accepted.task_id !== task.task_id ||
-            !["queued", "running", "completed"].includes(accepted.status))
+            !["queued", "running", "completed", "failed", "canceled"].includes(accepted.status))
           throw new Error("Grok-Bot returned an invalid queued-job acknowledgement");
         submitted = true;
         const deadline = now() + body.max_duration_seconds * 1000 + 10_000;
