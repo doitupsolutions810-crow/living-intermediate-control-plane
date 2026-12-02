@@ -46,8 +46,9 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: doitupsolutions810-crow/avrone-daemon
-          ref: 6c2330c689548cfa4548ef66f374e57dc8d50478
+          ref: de532de5d9494e199e30631aa7f40b8d3602e348
           path: avrone-daemon
+
 
 
       - name: Checkout CONTROL12 policy branch
