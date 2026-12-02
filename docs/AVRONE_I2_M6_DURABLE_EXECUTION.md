@@ -21,6 +21,8 @@ bounded error. Startup/polling recovery returns expired running leases to the
 queue. Transient dispatch contention is retried with a bounded delay and attempt
 limit. Repeated submissions with the same task ID and same request are
 idempotent; reusing a task ID for a different request returns a conflict.
+The SQLite file is created with POSIX mode `0600`; expired terminal rows are
+pruned by the queue worker during its polling cycle.
 
 Default limits:
 - 100 outstanding queued + running tasks;
