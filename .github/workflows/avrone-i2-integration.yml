@@ -8,6 +8,7 @@ on:
       - "platform/src/research/**"
       - "platform/test/avrone-i2-*.test.mjs"
       - "schemas/avrone-i2/**"
+      - "policy/**/*.rego"
       - "scripts/dev-avrone-i2.sh"
       - ".github/workflows/avrone-i2-integration.yml"
   pull_request:
