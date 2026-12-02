@@ -34,12 +34,27 @@ export class ClaimVerifierError extends Error {
  * verbatim quote. The function checks provenance, task binding, content hash,
  * quote presence and source-host diversity, then reports unresolved ambiguity.
  */
-export function evaluateClaimEvidence({ taskId, claims, evidenceRecords, now = () => new Date() }) {
+export function evaluateClaimEvidence({ taskId, claims, evidenceRecords, dataClassification = null, now = () => new Date() }) {
   if (!validIdentifier(taskId)) throw new ClaimVerifierError('task_id is invalid');
   if (!Array.isArray(claims) || claims.length < 1 || claims.length > 100) {
     throw new ClaimVerifierError('claims must contain 1-100 items');
   }
   if (!Array.isArray(evidenceRecords)) throw new ClaimVerifierError('evidence records must be an array');
+
+  const taskRecords = evidenceRecords.filter((record) => record && record.task_id === taskId);
+  const classifications = [...new Set(taskRecords.map((record) => record.data_classification).filter(Boolean))];
+  if (classifications.length > 1) throw new ClaimVerifierError('task evidence contains mixed data classifications', 409, 'EVIDENCE_CLASSIFICATION_MISMATCH');
+  const storedClassification = classifications[0] || null;
+  if (storedClassification && !['public', 'internal'].includes(storedClassification)) {
+    throw new ClaimVerifierError('stored evidence has an unsupported data classification', 409, 'EVIDENCE_CLASSIFICATION_INVALID');
+  }
+  if (dataClassification != null && !['public', 'internal'].includes(dataClassification)) {
+    throw new ClaimVerifierError('data_classification must be public or internal');
+  }
+  if (storedClassification && dataClassification && storedClassification !== dataClassification) {
+    throw new ClaimVerifierError('requested data classification does not match stored task evidence', 409, 'EVIDENCE_CLASSIFICATION_MISMATCH');
+  }
+  const effectiveClassification = storedClassification || dataClassification || 'public';
 
   const evidenceById = new Map();
   for (const record of evidenceRecords) {
@@ -167,6 +182,7 @@ export function evaluateClaimEvidence({ taskId, claims, evidenceRecords, now = (
     schema: 'avrone-i2.claim-verification/v1',
     verification_id: verificationId,
     task_id: taskId,
+    data_classification: effectiveClassification,
     started_at: startedAt,
     completed_at: completedAt,
     result: results.some((item) => item.status === 'mixed') ? 'partial'
@@ -191,7 +207,7 @@ export function createClaimVerifier({ evidenceStore, ledgerBridge, policyBridge,
   if (!policyBridge || typeof policyBridge.authorize !== 'function') throw new TypeError('CONTROL12 policy bridge is required');
 
   return {
-    async verify({ taskId, claims }) {
+    async verify({ taskId, claims, dataClassification = null }) {
       const policy = await policyBridge.authorize({
         agent: 'verifier',
         capabilities: ['evidence.read', 'verification.run'],
@@ -202,7 +218,7 @@ export function createClaimVerifier({ evidenceStore, ledgerBridge, policyBridge,
         throw new ClaimVerifierError('CONTROL12 denied claim verification', 403, 'VERIFICATION_POLICY_DENIED');
       }
       const records = await evidenceStore.readAll();
-      const report = evaluateClaimEvidence({ taskId, claims, evidenceRecords: records, now });
+      const report = evaluateClaimEvidence({ taskId, claims, evidenceRecords: records, dataClassification, now });
       for (const claim of report.claims) {
         await ledgerBridge.appendEvent({
           schema: 'avrone-i2.event/v1',
@@ -212,7 +228,7 @@ export function createClaimVerifier({ evidenceStore, ledgerBridge, policyBridge,
           producer: 'avrone-i2.claim-verifier',
           correlation_id: report.verification_id,
           event_type: 'research.claim.verified',
-          data_classification: 'public',
+          data_classification: report.data_classification,
           payload: {
             verification_id: report.verification_id,
             claim_id: claim.claim_id,
