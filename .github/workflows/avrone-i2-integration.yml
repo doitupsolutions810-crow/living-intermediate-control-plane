@@ -46,8 +46,9 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: doitupsolutions810-crow/avrone-daemon
-          ref: 827447df9c549952faa8949cc471dee0254dc56a
+          ref: 552c617080bebb49f9680a0ad3eb7ec4a52e31cd
           path: avrone-daemon
+
 
 
 
