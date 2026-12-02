@@ -9,8 +9,8 @@ one execution mode and does not silently change modes:
 - `host-process-restricted`: fixed read-only research agent in the Grok-Bot
   process. This remains `production_ready=false`.
 - `firecracker`: selects the VM executor only after the live host preflight
-  confirms KVM, cgroup-v2, pinned binaries, pinned guest artifacts and the
-  dedicated UID/GID range.
+  confirms `/dev/kvm`, `/dev/vhost-vsock`, cgroup-v2, pinned binaries, pinned
+guest artifacts and the dedicated UID/GID range.
 - Any unsupported mode, missing asset, or failed preflight leaves research
   execution unavailable; there is no host-process fallback from Firecracker.
 
@@ -76,6 +76,8 @@ subordinate identity pool:
 
 ```bash
 sudo scripts/prepare-firecracker-host.sh avrone-i2 100000 100000
+# Build the immutable guest image and pin the resulting manifest digest.
+sudo scripts/build-firecracker-guest-image.sh rootfs.ext4 vmlinux 1.14.0 guest-kernel.config
 # Then build the immutable guest image and pin the resulting manifest digest.
 sudo scripts/build-firecracker-guest-image.sh rootfs.ext4 vmlinux 1.14.0 guest-kernel.config
 ```
@@ -108,6 +110,7 @@ AVRONE_I2_FIRECRACKER_GID=100000
 AVRONE_I2_FIRECRACKER_PARENT_CGROUP=avrone-i2
 AVRONE_I2_FIRECRACKER_JAIL_BASE=/run/avrone-fc
 AVRONE_I2_FIRECRACKER_MEMORY_MIB=1536
+AVRONE_I2_FIRECRACKER_MEMORY_OVERHEAD_MIB=512
 AVRONE_I2_FIRECRACKER_PIDS=128
 ```
 
