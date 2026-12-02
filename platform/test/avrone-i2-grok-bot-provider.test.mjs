@@ -103,6 +103,25 @@ test("Grok-Bot provider waits through queued state and rejects mismatched result
   assert.equal(statusPolls, 2);
 });
 
+test("Grok-Bot provider accepts an idempotent terminal acknowledgement and returns the stored failure", async () => {
+  let calls = 0;
+  const provider = createProvider(async (_url, options) => {
+    calls += 1;
+    if (options.method === "POST")
+      return jsonResponse(202, { ...acknowledgement(), status: "failed" });
+    return jsonResponse(200, {
+      schema: "avrone-i2.grok-dispatch-job/v1",
+      task_id: "research-task-123",
+      status: "failed",
+      error: { code: "DISPATCH_FAILED", message: "stored terminal failure" }
+    });
+  });
+  await assert.rejects(() => provider.search({
+    query: "public evidence", allowedDomains: ["example.org"], task: task()
+  }), /stored terminal failure/);
+  assert.equal(calls, 2);
+});
+
 test("Grok-Bot provider rejects non-HTTPS endpoints and invalid acknowledgements", async () => {
   const insecure = createGrokBotResearchProvider({ baseUrl: "http://grok.example.org", token: "secret" });
   assert.equal(insecure.ready, false);
