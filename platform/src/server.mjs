@@ -16,6 +16,8 @@ import { createFederationApi } from './api/federation/index.mjs';
 import { createAttestationApi } from './api/attestation/index.mjs';
 import { ComponentRegistry } from './attestation/component-registry.mjs';
 import { buildSessionLink, createSessionLinkStore } from './attestation/session-link.mjs';
+import { createResearchProviderFromEnv, createEvidenceStore, createResearchWorker } from './research/worker.mjs';
+import { createCrowLedgerBridge } from './research/crow-ledger-bridge.mjs';
 
 await fs.mkdir(config.root, { recursive: true });
 await fs.mkdir(config.workspace, { recursive: true });
@@ -35,6 +37,17 @@ const codingQuorum = new CodingQuorum({
 const chatWire = new ChatWire({ resonant });
 const accessLog = new AccessLogger(config.accessLog);
 const registry = new ComponentRegistry(path.join(config.root, 'components.json'));
+
+const researchProvider = createResearchProviderFromEnv();
+const researchEvidenceDir = process.env.AVRONE_RESEARCH_EVIDENCE_DIR
+  || path.join(config.root, 'research-evidence');
+const researchEvidenceStore = createEvidenceStore({ directory: researchEvidenceDir });
+const crowLedgerBridge = createCrowLedgerBridge();
+const researchWorker = createResearchWorker({
+  provider: researchProvider,
+  evidenceStore: researchEvidenceStore,
+  ledgerBridge: crowLedgerBridge
+});
 
 let avroneStackAdapter = null;
 function getAvroneStackAdapter() {
@@ -147,6 +160,16 @@ const handler = async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/v1/attestation/policy') {
       return sendJson(res, 200, attestation.policyDigest());
     }
+    if (req.method === 'GET' && url.pathname === '/api/v1/research/status') {
+      return sendJson(res, 200, {
+        provider: researchProvider.name || 'custom',
+        provider_ready: researchProvider.name !== 'disabled',
+        crow_ledger_configured: crowLedgerBridge.configured,
+        evidence_store: 'append-only-jsonl-sha256-chain',
+        autonomous_actions: false,
+        production_mutation: false
+      });
+    }
     if (req.method === 'GET' && url.pathname === '/api/v1/security/anomalies') {
       return sendJson(res, 200, await analyzeAccessLog(config.accessLog));
     }
@@ -222,6 +245,14 @@ const handler = async (req, res) => {
 
     if (req.method === 'POST') requireAuth(req, config.apiToken);
 
+    if (req.method === 'POST' && url.pathname === '/api/v1/research/run') {
+      const body = await readJson(req, config.maxBodyBytes);
+      if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        return sendJson(res, 400, { error: 'request body must be an object containing task' });
+      }
+      const report = await researchWorker.run(body.task);
+      return sendJson(res, 200, report);
+    }
     if (req.method === 'POST' && url.pathname === '/api/v1/audio/tick') {
       const body = await readJson(req, config.maxBodyBytes);
       return sendJson(res, 200, resonant.tick(body.belief, body.otherBelief));
