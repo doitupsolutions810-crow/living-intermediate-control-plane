@@ -51,6 +51,7 @@ function delay(ms, signal) {
       reject(signal.reason || new Error("dispatch polling canceled"));
     }
     signal?.addEventListener("abort", abort, { once: true });
+    if (signal?.aborted) abort();
   });
 }
 
