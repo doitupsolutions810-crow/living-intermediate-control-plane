@@ -90,17 +90,25 @@ Any unsupported request such as `microvm` fails closed: queue workers do not
 start, new submissions are rejected, and the system does not silently run the
 task in the host process.
 
-A real microVM executor remains a distinct engineering deliverable. It must
-run the complete agent loop and task tool broker inside a provisioned Kata or
-Firecracker guest, not merely start an idle container beside the host process.
-It also needs verified per-task image identity, CPU/memory/PID/time quotas,
-no shared host workspace or secret mounts, explicit task-scoped data transfer,
-a tested egress broker, cancellation/cleanup on crashes, and attested teardown.
-The current repository does not ship or provision that executor.
+A Firecracker executor implementation now exists on the Grok-Bot feature
+branch. It includes a guest-side research loop, a constrained host vsock broker,
+pinned image/binary preflight, a per-task jail root, bounded cgroup profile,
+no guest network interface, a reserved UID/GID lease pool, and fail-closed mode
+selection. The executor is wired to the durable queue only after the host/image
+preflight succeeds. See
+[AVRONE-I2 M7 Firecracker execution](AVRONE_I2_M7_FIRECRACKER_EXECUTION.md).
 
-Service-to-service mTLS or rotating workload identities and a multi-host queue
-backend also remain future work. Do not enable autonomous production research
-on the host-process mode.
+This is an implementation milestone, not real-host acceptance. No actual KVM
+guest boot, cgroup enforcement, crash teardown, or runtime attestation has been
+verified by the connected CI. Generic Docker Compose does not expose /dev/kvm
+or mount the pinned host artifacts; Firecracker mode therefore fails closed in
+that deployment unless a separately provisioned Linux/KVM supervisor is used.
+The UID/GID allocator is process-local and assumes one queue supervisor per
+host; multi-process or multi-host allocation needs shared fencing.
+
+Service-to-service mTLS or rotating workload identities, a multi-host queue
+backend, runtime attestation and real-host acceptance also remain future work.
+Do not enable autonomous production research until those gates pass.
 
 ## Verification
 
