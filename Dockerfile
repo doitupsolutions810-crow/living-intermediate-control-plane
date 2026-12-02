@@ -24,6 +24,8 @@ COPY avrone/ ./avrone/
 COPY attestation/ ./attestation/
 COPY status/ ./status/
 COPY test/ ./test/
+COPY policy/ ./policy/
+COPY k8s/gatekeeper/ ./k8s/gatekeeper/
 COPY integrate.mjs ./
 
 # No npm install — plane has zero production dependencies
