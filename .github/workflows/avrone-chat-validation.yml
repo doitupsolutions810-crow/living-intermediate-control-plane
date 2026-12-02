@@ -1,0 +1,49 @@
+name: Avrone Chat dependency and build validation
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - "avrone-chat/package.json"
+      - "avrone-chat/package-lock.json"
+      - "avrone-chat/app/**"
+      - "avrone-chat/src/**"
+      - "avrone-chat/next.config.mjs"
+      - ".github/workflows/avrone-chat-validation.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "avrone-chat/package.json"
+      - "avrone-chat/package-lock.json"
+      - "avrone-chat/app/**"
+      - "avrone-chat/src/**"
+      - "avrone-chat/next.config.mjs"
+      - ".github/workflows/avrone-chat-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  chat-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: avrone-chat/package-lock.json
+      - name: Verify manifest and lockfile agree
+        working-directory: avrone-chat
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run application tests
+        working-directory: avrone-chat
+        run: npm test
+      - name: Type-check application
+        working-directory: avrone-chat
+        run: npm run typecheck
+      - name: Build Next.js application
+        working-directory: avrone-chat
+        run: npm run build
