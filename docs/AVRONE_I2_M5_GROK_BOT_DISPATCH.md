@@ -41,6 +41,7 @@ and emits the Crow OS task/source/report events. Returned evidence remains
   captures returned by the scoped `web.scrape` tool. The agent's final prose or
   JSON is never accepted as evidence content; LICP still recalculates hashes and
   independently validates each result before storing it.
+- LICP caps the streamed Grok-Bot response at 140 KB before JSON parsing and checks the response identity, schema, task ID, timestamps and bounded result count.
 - HTTP redirects for the LICP-to-Grok service request are disabled. HTTPS is
   mandatory except explicit localhost development.
 - Caller disconnect, task timeout, or an authenticated cancel request aborts
