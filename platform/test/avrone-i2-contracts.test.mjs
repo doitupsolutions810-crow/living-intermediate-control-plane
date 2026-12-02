@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { validateResearchTask, validateEvidenceDigest } from '../src/contracts/avrone-i2.mjs';
 
 const validTask = () => ({
@@ -48,4 +49,18 @@ test('rejects malformed evidence digests', () => {
   assert.equal(validateEvidenceDigest('a'.repeat(64)), true);
   assert.equal(validateEvidenceDigest('A'.repeat(64)), false);
   assert.equal(validateEvidenceDigest('not-a-digest'), false);
+});
+
+test('shared contract bundle defines strict research, evidence, price, verification, attestation and event records', async () => {
+  const schemaUrl = new URL('../../schemas/avrone-i2/v1/contracts.schema.json', import.meta.url);
+  const bundle = JSON.parse(await readFile(schemaUrl, 'utf8'));
+  for (const name of ['ResearchTask', 'Source', 'Claim', 'EvidenceArtifact', 'PriceObservation', 'VerificationRun', 'Attestation', 'Event']) {
+    const definition = bundle.$defs[name];
+    assert.ok(definition, `missing schema definition: ${name}`);
+    assert.equal(definition.type, 'object');
+    assert.equal(definition.additionalProperties, false);
+    assert.ok(Array.isArray(definition.required) && definition.required.length > 0);
+  }
+  assert.equal(bundle.$defs.ResearchTask.properties.policy_profile.const, 'sandbox');
+  assert.deepEqual(bundle.$defs.Event.properties.data_classification.enum, ['public', 'internal']);
 });
