@@ -30,6 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      # LICP PR head checked by this run: 9bbf6d0e40cb31c0a188655b723b028e7dd43f68 (documentation-only delta from the previous integration-tested head).
       - name: Checkout LICP
         uses: actions/checkout@v4
         with:
