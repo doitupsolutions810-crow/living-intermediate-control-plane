@@ -5,8 +5,6 @@
 
 package main
 
-import future.keywords.if
-import future.keywords.in
 
 # ── Severity gates ───────────────────────────────────────────────────
 
