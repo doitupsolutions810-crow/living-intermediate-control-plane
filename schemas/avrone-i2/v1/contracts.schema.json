@@ -1,0 +1,724 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://avrone.local/schemas/avrone-i2/v1/contracts.schema.json",
+  "title": "AVRONE-I2 v1 contracts",
+  "$defs": {
+    "ResearchTask": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "task_id",
+        "objective",
+        "actor",
+        "scope",
+        "policy_profile",
+        "budget",
+        "deadline_at",
+        "requested_capabilities"
+      ],
+      "properties": {
+        "schema": {
+          "const": "avrone-i2.research-task/v1"
+        },
+        "task_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "objective": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 4000
+        },
+        "actor": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "kind"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "kind": {
+              "enum": [
+                "user",
+                "agent",
+                "service"
+              ]
+            }
+          }
+        },
+        "scope": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "data_classification",
+            "allowed_domains"
+          ],
+          "properties": {
+            "data_classification": {
+              "enum": [
+                "public",
+                "internal"
+              ]
+            },
+            "allowed_domains": {
+              "type": "array",
+              "maxItems": 100,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\\.)+[A-Za-z]{2,}$"
+              }
+            }
+          }
+        },
+        "policy_profile": {
+          "const": "sandbox"
+        },
+        "budget": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "max_steps",
+            "max_duration_seconds",
+            "max_cost_usd"
+          ],
+          "properties": {
+            "max_steps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            },
+            "max_duration_seconds": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 86400
+            },
+            "max_cost_usd": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000
+            }
+          }
+        },
+        "deadline_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "requested_capabilities": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 12,
+          "items": {
+            "enum": [
+              "research.search",
+              "research.fetch",
+              "evidence.write",
+              "evidence.read",
+              "claim.propose",
+              "verification.run",
+              "price.observe",
+              "workspace.read",
+              "workspace.write",
+              "code.execute.sandbox",
+              "tests.run",
+              "browser.execute.sandbox"
+            ]
+          }
+        }
+      }
+    },
+    "Source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_id",
+        "canonical_url",
+        "publisher",
+        "source_class",
+        "retrieved_at",
+        "content_sha256"
+      ],
+      "properties": {
+        "source_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "canonical_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "publisher": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "author": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 256
+        },
+        "published_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "retrieved_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "source_class": {
+          "enum": [
+            "primary",
+            "official",
+            "peer_reviewed",
+            "secondary",
+            "community",
+            "unknown"
+          ]
+        },
+        "access_method": {
+          "enum": [
+            "api",
+            "http",
+            "browser",
+            "user_supplied"
+          ]
+        },
+        "content_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "Claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "claim_id",
+        "task_id",
+        "proposition",
+        "status"
+      ],
+      "properties": {
+        "claim_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "task_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "proposition": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "time_scope": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 256
+        },
+        "status": {
+          "enum": [
+            "proposed",
+            "supported",
+            "contradicted",
+            "mixed",
+            "insufficient_evidence",
+            "not_testable"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "$ref": "#/$defs/ClaimEvidenceLink"
+          }
+        }
+      }
+    },
+    "EvidenceArtifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "evidence_id",
+        "task_id",
+        "source_id",
+        "content_sha256",
+        "media_type",
+        "storage_uri",
+        "captured_at"
+      ],
+      "properties": {
+        "evidence_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "task_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "source_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "content_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "media_type": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128
+        },
+        "storage_uri": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "captured_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "PriceObservation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "observation_id",
+        "task_id",
+        "item_identity",
+        "merchant",
+        "currency",
+        "amount",
+        "availability",
+        "observed_at",
+        "source_id",
+        "data_classification",
+        "verification_status"
+      ],
+      "properties": {
+        "observation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "item_identity": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^(gtin|upc|ean|mpn|sku|model|service):.{1,480}$"
+        },
+        "merchant": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "amount": {
+          "type": "number",
+          "minimum": 0
+        },
+        "tax_included": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "shipping_included": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "availability": {
+          "enum": [
+            "in_stock",
+            "out_of_stock",
+            "backorder",
+            "unknown"
+          ]
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "source_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "task_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "data_classification": {
+          "const": "public"
+        },
+        "verification_status": {
+          "const": "unverified"
+        }
+      }
+    },
+    "VerificationRun": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verification_id",
+        "task_id",
+        "verifier_version",
+        "started_at",
+        "completed_at",
+        "result",
+        "checks"
+      ],
+      "properties": {
+        "verification_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "task_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "verifier_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "started_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "completed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "result": {
+          "enum": [
+            "pass",
+            "partial",
+            "fail",
+            "inconclusive"
+          ]
+        },
+        "checks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "status"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "pass",
+                  "fail",
+                  "warning",
+                  "not_run"
+                ]
+              },
+              "detail": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    "Attestation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "attestation_id",
+        "task_id",
+        "ledger_sequence",
+        "input_digest",
+        "output_digest",
+        "policy_digest",
+        "runtime_digest",
+        "verification_id",
+        "issued_at",
+        "signer_key_id",
+        "signature"
+      ],
+      "properties": {
+        "attestation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "task_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "ledger_sequence": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "input_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "output_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "policy_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "runtime_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "verification_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "issued_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "signer_key_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "signature": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 4096
+        }
+      }
+    },
+    "Event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "event_id",
+        "occurred_at",
+        "task_id",
+        "producer",
+        "correlation_id",
+        "event_type",
+        "data_classification",
+        "payload"
+      ],
+      "properties": {
+        "schema": {
+          "const": "avrone-i2.event/v1"
+        },
+        "event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "occurred_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "task_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "producer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "correlation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "event_type": {
+          "enum": [
+            "research.task.created",
+            "research.source.captured",
+            "research.claim.proposed",
+            "research.claim.verified",
+            "research.report.published",
+            "sandbox.run.started",
+            "sandbox.run.completed",
+            "sandbox.run.failed",
+            "policy.decision",
+            "research.claim.adjudicated",
+            "market.price.observed"
+          ]
+        },
+        "data_classification": {
+          "enum": [
+            "public",
+            "internal"
+          ]
+        },
+        "payload": {
+          "type": "object",
+          "maxProperties": 256
+        }
+      }
+    },
+    "ClaimEvidenceLink": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "evidence_id",
+        "relationship",
+        "quote"
+      ],
+      "properties": {
+        "evidence_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "relationship": {
+          "enum": [
+            "supports",
+            "refutes",
+            "qualifies"
+          ]
+        },
+        "quote": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 4000
+        }
+      }
+    },
+    "EvidenceRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "evidence_id",
+        "task_id",
+        "data_classification",
+        "source",
+        "title",
+        "excerpt",
+        "provider",
+        "verification_status"
+      ],
+      "properties": {
+        "schema": {
+          "const": "avrone-i2.evidence-record/v1"
+        },
+        "evidence_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "task_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "data_classification": {
+          "enum": [
+            "public",
+            "internal"
+          ]
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "excerpt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000
+        },
+        "provider": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "provider_score": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "verification_status": {
+          "const": "unverified"
+        }
+      }
+    },
+    "ClaimAdjudicationInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "claim_id",
+        "proposition",
+        "evidence"
+      ],
+      "properties": {
+        "claim_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "proposition": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 4000
+        },
+        "evidence": {
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "$ref": "#/$defs/ClaimEvidenceLink"
+          }
+        }
+      }
+    }
+  }
+}

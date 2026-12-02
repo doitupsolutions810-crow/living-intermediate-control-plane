@@ -1,6 +1,6 @@
 # Example: deny CRITICAL vulnerabilities only
 #
-#   conftest test --policy policy/examples/deny-critical-only.rego data/trivy-report.json
+#   conftest test --policy docs/policy-examples/deny-critical-only.rego data/trivy-report.json
 
 package examples.critical_only
 

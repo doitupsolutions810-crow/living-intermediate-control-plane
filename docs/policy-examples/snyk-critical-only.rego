@@ -1,6 +1,6 @@
 # Example: Snyk JSON — deny CRITICAL only
 #
-#   conftest test --policy policy/examples/snyk-critical-only.rego data/snyk-test.json
+#   conftest test --policy docs/policy-examples/snyk-critical-only.rego data/snyk-test.json
 
 package examples.snyk_critical_only
 

@@ -1,0 +1,104 @@
+name: AVRONE-I2 cross-repository integration
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - "platform/src/contracts/**"
+      - "platform/src/research/**"
+      - "platform/test/avrone-i2-*.test.mjs"
+      - "schemas/avrone-i2/**"
+      - "policy/**/*.rego"
+      - "scripts/dev-avrone-i2.sh"
+      - ".github/workflows/avrone-i2-integration.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "platform/src/contracts/**"
+      - "platform/src/research/**"
+      - "platform/test/avrone-i2-*.test.mjs"
+      - "schemas/avrone-i2/**"
+      - "scripts/dev-avrone-i2.sh"
+      - ".github/workflows/avrone-i2-integration.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cross-repository-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout LICP
+        uses: actions/checkout@v4
+        with:
+          path: living-intermediate-control-plane
+
+      - name: Checkout Crow OS contract branch
+        uses: actions/checkout@v4
+        with:
+          repository: doitupsolutions810-crow/crow-os
+          ref: feat/avrone-i2-ledger-contract
+          path: crow-os
+
+      - name: Checkout CONTROL12 policy branch
+        uses: actions/checkout@v4
+        with:
+          repository: doitupsolutions810-crow/control12-lattice-ops
+          ref: feat/avrone-i2-sandbox-policy
+          path: control12-lattice-ops
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Initialize local Crow OS development ledger
+        working-directory: living-intermediate-control-plane
+        env:
+          CROW_OS_HOME: ${{ runner.temp }}/avrone-i2-crow-home
+          PYTHONPATH: ${{ github.workspace }}/crow-os/src
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from crow_os.runtime import Kernel
+          home = Path(os.environ["CROW_OS_HOME"])
+          kernel = Kernel(home, production=False)
+          result = kernel.ledger.verify()
+          assert result["ok"], result
+          print("Crow OS development ledger initialized and verified")
+          PY
+          
+      - name: Run LICP platform and cross-repository integration tests
+        working-directory: living-intermediate-control-plane
+        env:
+          AVRONE_CROW_OS_REPO_PATH: ${{ github.workspace }}/crow-os
+          AVRONE_CROW_OS_HOME: ${{ runner.temp }}/avrone-i2-crow-home
+          AVRONE_CROW_OS_PYTHON: python
+          AVRONE_CONTROL12_LATTICE_OPS_PATH: ${{ github.workspace }}/control12-lattice-ops
+          AVRONE_RESEARCH_PROVIDER: fixture
+        run: |
+          node --check platform/src/research/worker.mjs
+          node --check platform/src/research/crow-ledger-bridge.mjs
+          node --check platform/src/research/control12-policy-bridge.mjs
+          bash -n scripts/dev-avrone-i2.sh
+          npm --prefix platform test
+
+      - name: Run focused Crow OS ledger tests
+        working-directory: crow-os
+        env:
+          PYTHONPATH: ${{ github.workspace }}/crow-os/src
+        run: python -m unittest discover -s tests -p 'test_avrone_i2_intelligence.py' -v
+
+      - name: Run CONTROL12 sandbox and CLI tests
+        working-directory: control12-lattice-ops
+        run: |
+          python -m pip install --disable-pip-version-check pytest
+          python -m pytest tests/test_avrone_i2_sandbox_policy.py -q

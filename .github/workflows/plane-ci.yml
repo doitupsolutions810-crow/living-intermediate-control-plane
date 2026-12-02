@@ -48,6 +48,7 @@ jobs:
       - name: Doctor
         run: node status/doctor.mjs
 
+      # AVRONE-I2 schemas, fixtures and admission validators are covered by platform npm test.
       - name: Self-test and platform tests
         run: npm test
 
@@ -64,7 +65,7 @@ jobs:
         run: DRY_RUN=1 ACCEPT_LOCAL_EVIDENCE=1 node integrate.mjs procure
 
       - name: Trivy FS scan
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: .
@@ -209,7 +210,7 @@ jobs:
           path: slsa-provenance.json
 
       - name: Trivy image scan
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: image
           image-ref: ${{ steps.meta.outputs.image_ref }}
@@ -220,7 +221,7 @@ jobs:
           trivy-config: trivy.yaml
 
       - name: Trivy image JSON for OPA
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: image
           image-ref: ${{ steps.meta.outputs.image_ref }}
@@ -231,11 +232,21 @@ jobs:
           exit-code: "0"
           trivy-config: trivy.yaml
 
+      - name: Install pinned Conftest v0.71.1 (Rego v1)
+        run: |
+          set -euo pipefail
+          version="0.71.1"
+          archive="conftest_${version}_Linux_x86_64.tar.gz"
+          base="https://github.com/open-policy-agent/conftest/releases/download/v${version}"
+          curl -fsSL "${base}/${archive}" -o "/tmp/${archive}"
+          curl -fsSL "${base}/checksums.txt" -o /tmp/conftest-checksums.txt
+          grep " ${archive}$" /tmp/conftest-checksums.txt | (cd /tmp && sha256sum --check)
+          tar -xzf "/tmp/${archive}" -C /tmp conftest
+          sudo install -m 0755 /tmp/conftest /usr/local/bin/conftest
+          conftest --version
+
       - name: OPA policy enforcement (Conftest)
-        uses: instrumenta/conftest-action@master
-        with:
-          files: trivy-report.json
-          policy: policy
+        run: conftest test -o stdout -p policy --namespace main --combine=false trivy-report.json
 
       - name: Snyk container scan
         if: env.SNYK_TOKEN != ''
@@ -271,7 +282,7 @@ jobs:
 
       - name: Trivy SARIF
         if: always()
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: image
           image-ref: ${{ steps.meta.outputs.image_ref }}

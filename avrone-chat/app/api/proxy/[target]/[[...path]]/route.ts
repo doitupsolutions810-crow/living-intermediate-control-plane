@@ -10,12 +10,13 @@ import { isTargetId } from '../../../../../lib/control704/targets';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-type Ctx = { params: { target: string; path?: string[] } };
+type Ctx = { params: Promise<{ target: string; path?: string[] }> };
 
 async function handle(req: Request, { params }: Ctx): Promise<Response> {
+  const routeParams = await params;
   const caller = await getCaller(req);
   if (!caller) return json(401, { error: 'unauthenticated' });
-  const target = String(params.target || '').toLowerCase();
+  const target = String(routeParams.target || '').toLowerCase();
   if (!isTargetId(target)) return json(404, { error: 'unknown_target', allowed: ['x', 'y', 'z'] });
 
   let body: ArrayBuffer | null = null;
@@ -29,7 +30,7 @@ async function handle(req: Request, { params }: Ctx): Promise<Response> {
   const r = await proxyRequest({
     target,
     method: req.method,
-    segments: params.path || [],
+    segments: routeParams.path || [],
     search: url.search,
     headers: req.headers,
     body,
