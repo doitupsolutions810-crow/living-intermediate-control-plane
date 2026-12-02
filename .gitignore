@@ -1,5 +1,7 @@
 # Local plane data (decisions, status, pause state)
 data/
+.local/
+.control12-platform/
 
 # Common
 node_modules/
