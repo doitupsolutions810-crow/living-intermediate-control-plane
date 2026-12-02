@@ -315,7 +315,8 @@
         "availability",
         "observed_at",
         "source_id",
-        "data_classification"
+        "data_classification",
+        "verification_status"
       ],
       "properties": {
         "observation_id": {
@@ -378,6 +379,9 @@
         },
         "data_classification": {
           "const": "public"
+        },
+        "verification_status": {
+          "const": "unverified"
         }
       }
     },
