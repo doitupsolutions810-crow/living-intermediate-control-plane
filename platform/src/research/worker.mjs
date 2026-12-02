@@ -185,10 +185,11 @@ export function createEvidenceStore({ directory }) {
   };
 }
 
-export function createResearchWorker({ provider, evidenceStore, ledgerBridge, now = () => new Date() }) {
+export function createResearchWorker({ provider, evidenceStore, ledgerBridge, policyBridge, now = () => new Date() }) {
   if (!provider || typeof provider.search !== 'function') throw new TypeError('research provider is required');
   if (!evidenceStore || typeof evidenceStore.append !== 'function') throw new TypeError('evidence store is required');
   if (!ledgerBridge || typeof ledgerBridge.appendEvent !== 'function') throw new TypeError('Crow OS ledger bridge is required');
+  if (!policyBridge || typeof policyBridge.authorize !== 'function') throw new TypeError('CONTROL12 policy bridge is required');
 
   return {
     provider: provider.name || 'custom',
@@ -201,6 +202,18 @@ export function createResearchWorker({ provider, evidenceStore, ledgerBridge, no
           403,
           'RESEARCH_DATA_CLASSIFICATION_BLOCKED'
         );
+      }
+      const requiredCapabilities = ['research.search', 'evidence.write'];
+      if (requiredCapabilities.some((capability) => !task.requested_capabilities.includes(capability))) {
+        throw new ResearchWorkerError('Task does not request the minimum research capabilities', 403, 'RESEARCH_CAPABILITY_MISSING');
+      }
+      const policy = await policyBridge.authorize({
+        agent: 'researcher',
+        capabilities: requiredCapabilities,
+        environment: 'sandbox'
+      });
+      if (!policy || policy.schema !== 'avrone-i2.policy-batch-decision/v1' || policy.allowed !== true) {
+        throw new ResearchWorkerError('CONTROL12 denied the research task capability request', 403, 'RESEARCH_POLICY_DENIED');
       }
 
       const startedAt = now().toISOString();
