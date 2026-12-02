@@ -232,11 +232,21 @@ jobs:
           exit-code: "0"
           trivy-config: trivy.yaml
 
+      - name: Install pinned Conftest v0.71.1 (Rego v1)
+        run: |
+          set -euo pipefail
+          version="0.71.1"
+          archive="conftest_${version}_Linux_x86_64.tar.gz"
+          base="https://github.com/open-policy-agent/conftest/releases/download/v${version}"
+          curl -fsSL "${base}/${archive}" -o "/tmp/${archive}"
+          curl -fsSL "${base}/checksums.txt" -o /tmp/conftest-checksums.txt
+          grep " ${archive}$" /tmp/conftest-checksums.txt | (cd /tmp && sha256sum --check)
+          tar -xzf "/tmp/${archive}" -C /tmp conftest
+          sudo install -m 0755 /tmp/conftest /usr/local/bin/conftest
+          conftest --version
+
       - name: OPA policy enforcement (Conftest)
-        uses: instrumenta/conftest-action@master
-        with:
-          files: trivy-report.json
-          policy: policy
+        run: conftest test -o stdout -p policy --namespace main --combine=false trivy-report.json
 
       - name: Snyk container scan
         if: env.SNYK_TOKEN != ''
