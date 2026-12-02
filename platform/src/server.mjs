@@ -18,6 +18,7 @@ import { ComponentRegistry } from './attestation/component-registry.mjs';
 import { buildSessionLink, createSessionLinkStore } from './attestation/session-link.mjs';
 import { createResearchProviderFromEnv, createEvidenceStore, createResearchWorker } from './research/worker.mjs';
 import { createCrowLedgerBridge } from './research/crow-ledger-bridge.mjs';
+import { createControl12PolicyBridge } from './research/control12-policy-bridge.mjs';
 
 await fs.mkdir(config.root, { recursive: true });
 await fs.mkdir(config.workspace, { recursive: true });
@@ -43,10 +44,12 @@ const researchEvidenceDir = process.env.AVRONE_RESEARCH_EVIDENCE_DIR
   || path.join(config.root, 'research-evidence');
 const researchEvidenceStore = createEvidenceStore({ directory: researchEvidenceDir });
 const crowLedgerBridge = createCrowLedgerBridge();
+const control12PolicyBridge = createControl12PolicyBridge();
 const researchWorker = createResearchWorker({
   provider: researchProvider,
   evidenceStore: researchEvidenceStore,
-  ledgerBridge: crowLedgerBridge
+  ledgerBridge: crowLedgerBridge,
+  policyBridge: control12PolicyBridge
 });
 
 let avroneStackAdapter = null;
@@ -165,6 +168,7 @@ const handler = async (req, res) => {
         provider: researchProvider.name || 'custom',
         provider_ready: researchProvider.name !== 'disabled',
         crow_ledger_configured: crowLedgerBridge.configured,
+        control12_policy_configured: control12PolicyBridge.configured,
         evidence_store: 'append-only-jsonl-sha256-chain',
         autonomous_actions: false,
         production_mutation: false
