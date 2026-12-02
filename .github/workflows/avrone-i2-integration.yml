@@ -42,6 +42,13 @@ jobs:
           ref: feat/avrone-i2-ledger-contract
           path: crow-os
 
+      - name: Checkout AVRONE Daemon signed receiver branch
+        uses: actions/checkout@v4
+        with:
+          repository: doitupsolutions810-crow/avrone-daemon
+          ref: feat/platform-event-v1-consumer
+          path: avrone-daemon
+
       - name: Checkout CONTROL12 policy branch
         uses: actions/checkout@v4
         with:
@@ -90,6 +97,13 @@ jobs:
           node --check platform/src/research/control12-policy-bridge.mjs
           bash -n scripts/dev-avrone-i2.sh
           npm --prefix platform test
+
+      - name: Install signed receiver test dependencies
+        run: python -m pip install --disable-pip-version-check pytest cryptography
+
+      - name: Run AVRONE signed envelope and durable inbox tests
+        working-directory: avrone-daemon
+        run: python -m pytest tests/test_platform_event_v1.py tests/test_platform_event_inbox.py -q
 
       - name: Run focused Crow OS ledger tests
         working-directory: crow-os
