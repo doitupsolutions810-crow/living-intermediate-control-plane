@@ -1,0 +1,11 @@
+{
+  "schema": "avrone-i2.research-task/v1",
+  "task_id": "fixture-invalid-001",
+  "objective": "Attempt a production deployment through a research task",
+  "actor": { "id": "agent-1", "kind": "agent" },
+  "scope": { "data_classification": "public", "allowed_domains": ["api.exa.ai"] },
+  "policy_profile": "production",
+  "budget": { "max_steps": 30, "max_duration_seconds": 600, "max_cost_usd": 1.5 },
+  "deadline_at": "2026-12-03T12:00:00Z",
+  "requested_capabilities": ["research.search", "deployment.execute:production", "secret.read"]
+}
