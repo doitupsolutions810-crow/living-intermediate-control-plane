@@ -583,7 +583,8 @@
             "sandbox.run.started",
             "sandbox.run.completed",
             "sandbox.run.failed",
-            "policy.decision"
+            "policy.decision",
+            "research.claim.adjudicated"
           ]
         },
         "data_classification": {
