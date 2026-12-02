@@ -318,6 +318,7 @@ export function createResearchWorker({ provider, evidenceStore, ledgerBridge, po
           schema: 'avrone-i2.evidence-record/v1',
           evidence_id: evidenceId,
           task_id: task.task_id,
+          data_classification: task.scope.data_classification,
           source,
           title: String(result.title || parsed.hostname).slice(0, 512),
           excerpt: content,
