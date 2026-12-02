@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { createPriceIntelligence, normalizeItemIdentity, PriceIntelligenceError } from '../src/research/price-intelligence.mjs';
 
 function memoryStore(initial = []) {
@@ -15,10 +16,24 @@ function memoryStore(initial = []) {
   };
 }
 
+function sourceRecord(taskId, classification, sourceId) {
+  const excerpt = 'Recorded official price for source ' + sourceId;
+  return {
+    task_id: taskId,
+    data_classification: classification,
+    verification_status: 'unverified',
+    excerpt,
+    source: {
+      source_id: sourceId,
+      content_sha256: createHash('sha256').update(excerpt).digest('hex')
+    }
+  };
+}
+
 const evidence = [
-  { task_id: 'price-task-001', data_classification: 'public', verification_status: 'unverified', source: { source_id: 'source-1' } },
-  { task_id: 'price-task-001', data_classification: 'public', verification_status: 'unverified', source: { source_id: 'source-2' } },
-  { task_id: 'price-task-002', data_classification: 'internal', verification_status: 'unverified', source: { source_id: 'internal-source' } }
+  sourceRecord('price-task-001', 'public', 'source-1'),
+  sourceRecord('price-task-001', 'public', 'source-2'),
+  sourceRecord('price-task-002', 'internal', 'internal-source')
 ];
 
 const allowedPolicy = {
@@ -69,8 +84,11 @@ test('records price observations, appends audit event, and calculates comparable
   assert.equal(first.relative_change, null);
   assert.equal(second.relative_change, 0.1);
   assert.equal(second.previous_comparable_observation.amount, 100);
-  assert.equal(events.length, 2);
-  assert.ok(events.every((event) => event.event_type === 'market.price.observed'));
+  assert.equal(events.length, 4);
+  assert.deepEqual(events.map((event) => event.event_type), [
+    'policy.decision', 'market.price.observed',
+    'policy.decision', 'market.price.observed'
+  ]);
   assert.equal((await service.history({ itemIdentity: 'mpn:abc-123' })).length, 2);
 });
 
