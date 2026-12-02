@@ -212,7 +212,33 @@ export function createResearchWorker({ provider, evidenceStore, ledgerBridge, po
         capabilities: requiredCapabilities,
         environment: 'sandbox'
       });
-      if (!policy || policy.schema !== 'avrone-i2.policy-batch-decision/v1' || policy.allowed !== true) {
+      if (!policy || policy.schema !== 'avrone-i2.policy-batch-decision/v1' ||
+          typeof policy.allowed !== 'boolean' || !Array.isArray(policy.decisions)) {
+        throw new ResearchWorkerError('CONTROL12 returned an invalid policy decision', 502, 'RESEARCH_POLICY_INVALID');
+      }
+      const policyObservedAt = now().toISOString();
+      await ledgerBridge.appendEvent({
+        schema: 'avrone-i2.event/v1',
+        event_id: randomUUID(),
+        occurred_at: policyObservedAt,
+        task_id: task.task_id,
+        producer: 'avrone-i2.research-worker',
+        correlation_id: task.task_id,
+        event_type: 'policy.decision',
+        data_classification: task.scope.data_classification,
+        payload: {
+          policy_schema: policy.schema,
+          allowed: policy.allowed,
+          agent: 'researcher',
+          capabilities: requiredCapabilities,
+          decisions: policy.decisions.map((item) => ({
+            capability: String(item.capability || ''),
+            allowed: item.allowed === true,
+            reason: String(item.reason || '')
+          }))
+        }
+      });
+      if (policy.allowed !== true) {
         throw new ResearchWorkerError('CONTROL12 denied the research task capability request', 403, 'RESEARCH_POLICY_DENIED');
       }
 
