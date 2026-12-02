@@ -3,9 +3,15 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CROW_REPO="${AVRONE_CROW_OS_REPO_PATH:-$(cd "$ROOT/.." && pwd)/crow-os}"
+CONTROL12_REPO="${AVRONE_CONTROL12_LATTICE_OPS_PATH:-$(cd "$ROOT/.." && pwd)/control12-lattice-ops}"
 PYTHON="${AVRONE_CROW_OS_PYTHON:-python3}"
 LOCAL_ROOT="${AVRONE_I2_LOCAL_ROOT:-$ROOT/.local/avrone-i2}"
 
+if [[ ! -f "$CONTROL12_REPO/control-plane/avrone_i2_sandbox_policy.py" ]]; then
+  echo "CONTROL12 Lattice Ops checkout not found at: $CONTROL12_REPO" >&2
+  echo "Set AVRONE_CONTROL12_LATTICE_OPS_PATH to the local control12-lattice-ops checkout." >&2
+  exit 2
+fi
 if [[ ! -f "$CROW_REPO/src/crow_os/runtime.py" ]]; then
   echo "Crow OS checkout not found at: $CROW_REPO" >&2
   echo "Set AVRONE_CROW_OS_REPO_PATH to the local crow-os checkout." >&2
@@ -22,6 +28,7 @@ fi
 
 mkdir -p "$LOCAL_ROOT/platform" "$LOCAL_ROOT/crow-os"
 export AVRONE_CROW_OS_REPO_PATH="$CROW_REPO"
+export AVRONE_CONTROL12_LATTICE_OPS_PATH="$CONTROL12_REPO"
 export AVRONE_CROW_OS_HOME="${AVRONE_CROW_OS_HOME:-$LOCAL_ROOT/crow-os}"
 export AVRONE_CROW_OS_PYTHON="$PYTHON"
 export AVRONE_RESEARCH_PROVIDER="${AVRONE_RESEARCH_PROVIDER:-fixture}"
