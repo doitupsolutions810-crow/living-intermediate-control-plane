@@ -182,7 +182,7 @@ const handler = async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/v1/research/status') {
       return sendJson(res, 200, {
         provider: researchProvider.name || 'custom',
-        provider_ready: researchProvider.name !== 'disabled',
+        provider_ready: Boolean(researchProvider.ready ?? researchProvider.name !== 'disabled'),
         crow_ledger_configured: crowLedgerBridge.configured,
         control12_policy_configured: control12PolicyBridge.configured,
         claim_evidence_adjudicator: 'evidence-link-adjudicator-v1',
