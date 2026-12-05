@@ -397,8 +397,9 @@ tlsHandle.current = handle;
 installTlsReloadSignal(handle);
 
 handle.server.listen(config.port, config.host, () => {
+  const address = handle.server.address();
   console.log(
-    `Living Intermediate v${config.version} on ${handle.mode}://${config.host}:${config.port}`
+    `Living Intermediate v${config.version} on ${handle.mode}://${config.host}:${address.port}`
   );
   console.log(`chatOpen=${config.chatOpen} requireQuorum=${config.requireQuorum} mtls=${handle.mtls}`);
 });

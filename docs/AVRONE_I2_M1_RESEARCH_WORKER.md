@@ -1,5 +1,14 @@
 # AVRONE-I2 M1 research worker
 
+The cross-repository test exercises an authenticated local HTTP research
+request using the fixture provider, the real CONTROL12 policy CLI and the
+Crow OS ledger helper. It checks missing capability and authentication
+rejections, then exports an operator-signed ledger checkpoint and verifies it
+with only a public key. This is a local synthetic rehearsal, not a live model,
+network research, or production deployment. The checkpoint authenticates the
+operator's statement over an HMAC-verified snapshot; it does not let the public
+verifier check the original HMAC signatures.
+
 The first research vertical slice is provenance-first. It captures source records
 and excerpts, computes content hashes, persists a tamper-evident local evidence
 manifest, and emits typed task/source/report events into the Crow OS signed ledger. Before any provider call, the worker also requests
